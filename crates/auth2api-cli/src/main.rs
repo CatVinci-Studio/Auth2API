@@ -3,6 +3,7 @@
 //! `auth2api-core`; this crate only parses commands and renders output.
 
 mod render;
+mod web;
 
 use auth2api_core::{auth, config, keys, stats, Config};
 use clap::{Parser, Subcommand};
@@ -26,7 +27,9 @@ enum Command {
     Logout,
     /// Show who is signed in and where the files live.
     Status,
-    /// Run the local API server (the default when no command is given).
+    /// Open the browser control panel (the default when no command is given).
+    Web(WebArgs),
+    /// Run only the local API server, without the browser control panel.
     Serve(ServeArgs),
     /// Create and manage the API keys clients use to reach this server.
     Keys {
@@ -71,6 +74,16 @@ enum ConfigAction {
     Show,
 }
 
+#[derive(clap::Args)]
+struct WebArgs {
+    /// Loopback port for the browser control panel.
+    #[arg(long, default_value_t = 8790)]
+    port: u16,
+    /// Print the control-panel URL without opening a browser.
+    #[arg(long)]
+    no_open: bool,
+}
+
 #[derive(clap::Args, Default)]
 struct ServeArgs {
     /// Address to bind. Anything other than loopback also requires an API key.
@@ -104,7 +117,7 @@ async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(
             tracing_subscriber::EnvFilter::try_from_default_env()
-                .unwrap_or_else(|_| "auth2api_core=info,tower_http=warn".into()),
+                .unwrap_or_else(|_| "auth2api_core=warn,tower_http=warn".into()),
         )
         .with_target(false)
         .init();
@@ -117,8 +130,9 @@ async fn main() {
         Some(Command::Keys { action }) => cmd_keys(action),
         Some(Command::Stats(args)) => cmd_stats(args),
         Some(Command::Config { action }) => cmd_config(action),
+        Some(Command::Web(args)) => web::run(args.port, args.no_open).await,
         Some(Command::Serve(args)) => cmd_serve(args).await,
-        None => cmd_serve(ServeArgs::default()).await,
+        None => web::run(8790, false).await,
     };
 
     if let Err(message) = result {
@@ -307,21 +321,17 @@ async fn cmd_serve(args: ServeArgs) -> Result<(), String> {
         eprintln!("warning: not signed in - requests will fail until you run `auth2api login`.\n");
     }
     let open_to_all = !keys::has_any_active(&config)?;
-    let models = config.models.join(", ");
 
     let server = auth2api_core::serve(config).await?;
-    println!("Auth2API listening on http://{}", server.addr);
-    println!("  base URL   : http://{}/v1", server.addr);
+    println!("Auth2API API: http://{}/v1", server.addr);
     println!(
-        "  auth       : {}",
+        "Authentication: {}",
         if open_to_all {
-            "none required (create one with `auth2api keys new`)"
+            "none"
         } else {
             "API key required"
         }
     );
-    println!("  models     : {models}");
-    println!("  endpoints  : /v1/chat/completions  /v1/responses  /v1/models  /v1/usage\n");
 
     let _ = tokio::signal::ctrl_c().await;
     println!("\nShutting down.");
@@ -351,7 +361,10 @@ fn cmd_stats(args: StatsArgs) -> Result<(), String> {
     }
 
     if report.totals.requests == 0 {
-        println!("No requests recorded yet ({}).", stats::log_path()?.display());
+        println!(
+            "No requests recorded yet ({}).",
+            stats::log_path()?.display()
+        );
         return Ok(());
     }
     render::report(&report, args.hours);

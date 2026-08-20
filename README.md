@@ -5,7 +5,7 @@
 <h1 align="center">Auth2API</h1>
 
 <p align="center">
-  <strong>A CLI that turns a ChatGPT subscription into an OpenAI-compatible API.</strong><br>
+  <strong>A CLI with a local browser control panel that turns ChatGPT into an OpenAI-compatible API.</strong><br>
   Sign in with your account, get <code>http://127.0.0.1:8787/v1</code>. Tokens come out of the
   subscription, not an API-key bill.
 </p>
@@ -24,7 +24,7 @@
 
 ---
 
-Auth2API is a single headless binary for local use, servers, and scripts.
+Auth2API is one CLI binary with an embedded local control panel. It also runs headlessly on servers and in scripts.
 
 ## Install
 
@@ -68,10 +68,20 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## Use
 
+Run it with no arguments to open the local control panel. Sign-in, server
+controls, API keys, settings, and usage all live in the browser:
+
 ```bash
-auth2api login          # opens your browser
-auth2api keys new zed   # prints a key; copy it
-auth2api serve          # http://127.0.0.1:8787/v1
+auth2api                 # http://127.0.0.1:8790
+auth2api web --no-open   # print the URL without opening a browser
+```
+
+The headless commands remain available for servers and scripts:
+
+```bash
+auth2api login
+auth2api keys new zed
+auth2api serve           # http://127.0.0.1:8787/v1
 ```
 
 Then point anything OpenAI-compatible at it:

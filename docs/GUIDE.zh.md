@@ -28,7 +28,7 @@ Auth2API 通过浏览器登录你的 ChatGPT 账号，然后把这个会话在 `
 OpenAI 兼容的 API。任何说 OpenAI 协议的东西——编辑器插件、SDK、脚本——指过来就能用，
 而 token 从订阅里出，不产生 API key 账单。
 
-软件以一个无头命令行二进制发布。
+软件以一个 CLI 二进制发布，里面直接嵌入了本地网页控制台，不依赖 Tauri 或系统 WebView。
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -88,10 +88,20 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## 快速开始
 
+直接运行即可打开 `http://127.0.0.1:8790`。登录、启停 API、管理 Key、修改设置和查看用量都
+在网页中完成：
+
 ```bash
-auth2api login          # 打开浏览器登录
-auth2api keys new zed   # 生成一个 key，复制它
-auth2api serve          # http://127.0.0.1:8787/v1
+auth2api
+auth2api web --no-open  # 无图形环境下只打印控制台地址
+```
+
+需要写进脚本时，原有无头命令仍然可用：
+
+```bash
+auth2api login
+auth2api keys new zed
+auth2api serve
 ```
 
 然后把任何 OpenAI 兼容的客户端指过来：
@@ -217,7 +227,8 @@ crates/auth2api-core/     登录、HTTP 接口、格式翻译、用量统计
   src/translate.rs        Chat Completions <-> Responses
   src/keys.rs             本地 API key
   src/stats.rs            用量日志与报表
-crates/auth2api-cli/      auth2api 二进制
+crates/auth2api-cli/      auth2api 二进制和本地控制服务
+web/                      嵌入二进制的 HTML/CSS/JS 控制台
 ```
 
 ## 安全说明
@@ -228,6 +239,7 @@ crates/auth2api-cli/      auth2api 二进制
 - 没有 key 时绑定非 loopback 地址是直接拒绝而非警告：这个进程花的是你的订阅额度，那种
   状态下它就是一个开放中继。
 - key 比对先比长度再做常数时间比较，因此无法通过计时试出真实 key 的前缀。
+- 网页控制台只监听 loopback，并校验 `Host` 和每次启动随机生成的控制 Token；它不会暴露到局域网。
 
 ## 测试
 

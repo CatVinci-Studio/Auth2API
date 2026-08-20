@@ -29,7 +29,7 @@ session as an OpenAI-compatible API on `127.0.0.1`. Anything that speaks the
 OpenAI protocol — an editor plugin, an SDK, a script — points at it and works,
 while the tokens come out of your subscription instead of an API-key bill.
 
-It ships as one headless command-line binary.
+It ships as one CLI binary with an embedded local browser control panel, with no Tauri or system WebView dependency.
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -93,10 +93,20 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## Quick start
 
+Run the binary to open `http://127.0.0.1:8790`. Sign-in, API start/stop, keys,
+settings, and usage are all available in the browser:
+
 ```bash
-auth2api login          # opens your browser
-auth2api keys new zed   # prints a key; copy it
-auth2api serve          # http://127.0.0.1:8787/v1
+auth2api
+auth2api web --no-open  # print the panel URL without opening a browser
+```
+
+The headless commands remain available for scripts and servers:
+
+```bash
+auth2api login
+auth2api keys new zed
+auth2api serve
 ```
 
 Point anything OpenAI-compatible at it:
@@ -238,7 +248,8 @@ crates/auth2api-core/     login, HTTP surface, translation, accounting
   src/translate.rs        Chat Completions <-> Responses
   src/keys.rs             local API keys
   src/stats.rs            the usage log and its reports
-crates/auth2api-cli/      the `auth2api` binary
+crates/auth2api-cli/      the `auth2api` binary and loopback control server
+web/                      HTML/CSS/JS embedded into the binary
 ```
 
 ## Security notes
@@ -252,6 +263,8 @@ crates/auth2api-cli/      the `auth2api` binary
   for it.
 - Key comparison is length-then-constant-time, so a prefix of a real key
   cannot be found by timing.
+- The browser panel binds only to loopback and validates both `Host` and a
+  random per-process control token; it is never exposed on the LAN.
 
 ## Tests
 
