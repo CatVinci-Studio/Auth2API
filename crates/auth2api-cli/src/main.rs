@@ -1,6 +1,6 @@
 //! The headless Auth2API shell: log in, run the server, manage keys, read the
 //! numbers. Everything here is presentation - the behaviour lives in
-//! `auth2api-core`, which the desktop app drives through the same functions.
+//! `auth2api-core`; this crate only parses commands and renders output.
 
 mod render;
 

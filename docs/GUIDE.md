@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../desktop/src-tauri/icons/icon.png" alt="Auth2API" width="120" height="120" />
+  <img src="../assets/icon.png" alt="Auth2API" width="120" height="120" />
 </p>
 
 <h1 align="center">Auth2API</h1>
@@ -29,7 +29,7 @@ session as an OpenAI-compatible API on `127.0.0.1`. Anything that speaks the
 OpenAI protocol — an editor plugin, an SDK, a script — points at it and works,
 while the tokens come out of your subscription instead of an API-key bill.
 
-Ships as one binary and one small desktop app, both on the same core.
+It ships as one headless command-line binary.
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -69,20 +69,26 @@ Consequences worth knowing before you rely on this:
 
 ## Install
 
-Grab a build from [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest):
-
-| Platform | Desktop app | Headless CLI |
-|---|---|---|
-| macOS (Apple Silicon) | `Auth2API_0.1.0_aarch64.dmg` | `auth2api-macos-arm64` |
-| macOS (Intel) | `Auth2API_0.1.0_x64.dmg` | `auth2api-macos-x64` |
-| Windows | `Auth2API_0.1.0_x64-setup.exe` · `_x64_en-US.msi` | `auth2api-windows-x64.exe` |
-| Linux | `Auth2API_0.1.0_amd64.AppImage` · `_amd64.deb` | `auth2api-linux-x64` |
-
-Or build it yourself — Rust is the only prerequisite for the CLI:
+On macOS, install it from the CatVinci Studio Homebrew tap:
 
 ```bash
-cargo build --release              # target/release/auth2api
-cd desktop && cargo tauri build    # the desktop bundle
+brew install CatVinci-Studio/tap/auth2api
+```
+
+Alternatively, grab the archive for your platform from
+[Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest):
+
+| Platform | Archive |
+|---|---|
+| macOS (Apple Silicon) | `auth2api-macos-arm64.tar.gz` |
+| macOS (Intel) | `auth2api-macos-x64.tar.gz` |
+| Windows x64 | `auth2api-windows-x64.zip` |
+| Linux x64 | `auth2api-linux-x64.tar.gz` |
+
+Extract the binary into a directory in `PATH`, or install from source with Rust:
+
+```bash
+cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 ```
 
 ## Quick start
@@ -99,12 +105,6 @@ Point anything OpenAI-compatible at it:
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
 export OPENAI_API_KEY=sk-a2a-...
 ```
-
-The desktop app does the same things in a small panel: the icon is the on/off
-switch, the row it sits in is the address, and the rest is the key list. The
-chevron on the right edge widens the window into the usage charts. It drives
-the same core and reads the same files as the CLI, so the two can never
-disagree.
 
 ## Endpoints
 
@@ -178,17 +178,13 @@ authoritative-looking figures that are wrong the moment a price changes.
 
 ## Sharing on a local network
 
-Click the host in the address bar (or `auth2api serve --host 0.0.0.0`) and
-other machines can reach it. Two things happen automatically:
+Run `auth2api serve --host 0.0.0.0` to let other machines reach it. Two
+things happen automatically:
 
 - **An API key is required.** Binding off-loopback without one is refused, not
   warned about — in that state the server is an open relay for your
   subscription.
-- **The address bar shows a dialable address**, not `0.0.0.0`. It comes from
-  enumerating interfaces and skipping tunnels (`utun`, `wg`, `ipsec`, …),
-  because with a VPN up the obvious shortcuts — asking the routing table, or
-  preferring a private range — both return the tunnel address, which is
-  precisely the one nobody on your network can reach.
+Use your machine's LAN IP rather than `0.0.0.0` in clients on other devices.
 
 Check what "local network" means on your connection before relying on it. On a
 home router it is your own devices; on a university or office network the same
@@ -243,7 +239,6 @@ crates/auth2api-core/     login, HTTP surface, translation, accounting
   src/keys.rs             local API keys
   src/stats.rs            the usage log and its reports
 crates/auth2api-cli/      the `auth2api` binary
-desktop/                  Tauri app (plain HTML/CSS/JS, no build step)
 ```
 
 ## Security notes
@@ -279,21 +274,8 @@ treat an upstream change as something the suite will not catch for you.
 
 ## Releasing
 
-Pushing a `v*` tag builds every platform and publishes a release with the
-desktop bundles and the CLI binaries attached:
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-The release is held as a draft until every platform has uploaded, then
-published automatically. If one platform fails it stays a draft — that is the
-state worth inspecting, not shipping.
-
-Keep `version` in the workspace `Cargo.toml` and in
-`desktop/src-tauri/tauri.conf.json` in step with the tag — nothing checks that
-they agree, and a bundle that disagrees with its tag is confusing to everyone
-who downloads it.
+See [RELEASING.md](./RELEASING.md) for the tag-driven GitHub Release process
+and the CatVinci Studio Homebrew formula update.
 
 ## License
 

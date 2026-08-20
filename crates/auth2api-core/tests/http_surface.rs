@@ -51,7 +51,12 @@ async fn get(config: &Config, path: &str, bearer: Option<&str>) -> (StatusCode, 
     (status, body)
 }
 
-async fn post(config: &Config, path: &str, bearer: Option<&str>, body: Value) -> (StatusCode, Value) {
+async fn post(
+    config: &Config,
+    path: &str,
+    bearer: Option<&str>,
+    body: Value,
+) -> (StatusCode, Value) {
     let mut request = Request::builder()
         .method("POST")
         .uri(path)
@@ -91,6 +96,36 @@ async fn the_local_api_surface_behaves() {
     // No credential exists in this temp home, so the app must say so rather
     // than claim a login it does not have.
     assert_eq!(body["signed_in"], false);
+
+    // A website must not be able to spend the local subscription through a
+    // cross-origin browser request, especially while anonymous loopback mode
+    // is active. Non-browser API clients do not send Origin.
+    let response = api::router(Arc::new(config.clone()))
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/v1/chat/completions")
+                .header("origin", "https://malicious.example")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    serde_json::json!({"messages": [{"role": "user", "content": "hi"}]})
+                        .to_string(),
+                ))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(response.status(), StatusCode::FORBIDDEN);
+    assert!(response
+        .headers()
+        .get("access-control-allow-origin")
+        .is_none());
+    let bytes = response.into_body().collect().await.unwrap().to_bytes();
+    let body: Value = serde_json::from_slice(&bytes).unwrap();
+    assert_eq!(
+        body["error"]["message"],
+        "Browser cross-origin requests are not allowed."
+    );
 
     // --- creating a key closes the door ----------------------------------
     let key = keys::create("test client").unwrap();

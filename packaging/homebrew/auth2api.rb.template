@@ -1,0 +1,26 @@
+class Auth2api < Formula
+  desc "Serve a ChatGPT account as a local OpenAI-compatible API"
+  homepage "https://github.com/CatVinci-Studio/Auth2API"
+  version "VERSION"
+  license "MIT"
+
+  on_macos do
+    on_arm do
+      url "https://github.com/CatVinci-Studio/Auth2API/releases/download/vVERSION/auth2api-macos-arm64.tar.gz"
+      sha256 "MACOS_ARM64_SHA256"
+    end
+
+    on_intel do
+      url "https://github.com/CatVinci-Studio/Auth2API/releases/download/vVERSION/auth2api-macos-x64.tar.gz"
+      sha256 "MACOS_X64_SHA256"
+    end
+  end
+
+  def install
+    bin.install "auth2api"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/auth2api --version")
+  end
+end

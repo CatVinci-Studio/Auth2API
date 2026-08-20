@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="../desktop/src-tauri/icons/icon.png" alt="Auth2API" width="120" height="120" />
+  <img src="../assets/icon.png" alt="Auth2API" width="120" height="120" />
 </p>
 
 <h1 align="center">Auth2API</h1>
@@ -28,7 +28,7 @@ Auth2API 通过浏览器登录你的 ChatGPT 账号，然后把这个会话在 `
 OpenAI 兼容的 API。任何说 OpenAI 协议的东西——编辑器插件、SDK、脚本——指过来就能用，
 而 token 从订阅里出，不产生 API key 账单。
 
-一个命令行二进制 + 一个小桌面端，跑的是同一份核心。
+软件以一个无头命令行二进制发布。
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -64,20 +64,26 @@ OpenAI 兼容的 API。任何说 OpenAI 协议的东西——编辑器插件、S
 
 ## 安装
 
-从 [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest) 下载：
-
-| 平台 | 桌面端 | 无头 CLI |
-|---|---|---|
-| macOS (Apple Silicon) | `Auth2API_0.1.0_aarch64.dmg` | `auth2api-macos-arm64` |
-| macOS (Intel) | `Auth2API_0.1.0_x64.dmg` | `auth2api-macos-x64` |
-| Windows | `Auth2API_0.1.0_x64-setup.exe` · `_x64_en-US.msi` | `auth2api-windows-x64.exe` |
-| Linux | `Auth2API_0.1.0_amd64.AppImage` · `_amd64.deb` | `auth2api-linux-x64` |
-
-也可以自己编译，CLI 只需要 Rust：
+macOS 推荐从 CatVinci Studio 的 Homebrew tap 安装：
 
 ```bash
-cargo build --release              # target/release/auth2api
-cd desktop && cargo tauri build    # 桌面端安装包
+brew install CatVinci-Studio/tap/auth2api
+```
+
+也可以从 [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest)
+下载对应平台的压缩包：
+
+| 平台 | 压缩包 |
+|---|---|
+| macOS Apple Silicon | `auth2api-macos-arm64.tar.gz` |
+| macOS Intel | `auth2api-macos-x64.tar.gz` |
+| Windows x64 | `auth2api-windows-x64.zip` |
+| Linux x64 | `auth2api-linux-x64.tar.gz` |
+
+解压后把二进制放进 `PATH`，或者使用 Rust 从源码安装：
+
+```bash
+cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 ```
 
 ## 快速开始
@@ -94,10 +100,6 @@ auth2api serve          # http://127.0.0.1:8787/v1
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
 export OPENAI_API_KEY=sk-a2a-...
 ```
-
-桌面端在一个小面板里做同样的事：图标本身就是开关，它所在那一行是地址，剩下的是 key
-列表。右侧边缘的箭头把窗口展开成用量图表。它和 CLI 跑同一份核心、读同一批文件，所以
-两边不可能对不上。
 
 ## 接口
 
@@ -160,14 +162,11 @@ output = 10.0
 
 ## 局域网共享
 
-在应用里把地址切到网络模式，或者运行 `auth2api serve --host 0.0.0.0`，其他机器就能访问。
-有两件事会自动发生：
+运行 `auth2api serve --host 0.0.0.0` 后，其他机器就能访问。有两件事会自动发生：
 
 - **必须有 API key。** 没有 key 时绑定到非 loopback 地址会被直接拒绝，而不是给个警告
   ——那种状态下这个服务就是你订阅额度的开放中继。
-- **地址栏显示的是能拨通的地址**，不是 `0.0.0.0`。它来自枚举网卡并跳过隧道接口
-  （`utun`、`wg`、`ipsec` 等），因为在开着 VPN 时，两种想当然的做法——问路由表、或者优先
-  选私有网段——返回的都是隧道地址，而那恰恰是局域网里没人能连上的那个。
+其他设备上的客户端应填写这台机器的局域网 IP，而不是 `0.0.0.0`。
 
 依赖它之前先确认你这条网络上"局域网"到底意味着什么。家用路由器下是你自己的几台设备；
 在学校或公司网络里，同一个子网可能有几百台机器。
@@ -219,7 +218,6 @@ crates/auth2api-core/     登录、HTTP 接口、格式翻译、用量统计
   src/keys.rs             本地 API key
   src/stats.rs            用量日志与报表
 crates/auth2api-cli/      auth2api 二进制
-desktop/                  Tauri 应用（纯 HTML/CSS/JS，无构建步骤）
 ```
 
 ## 安全说明
@@ -248,18 +246,8 @@ ChatGPT 登录，而 CI 拿不到。这一段是对着真实账号手工验证�
 
 ## 发布
 
-推一个 `v*` 标签会构建全部平台并自动发布 release，附带桌面端安装包和各平台的 CLI
-二进制：
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-release 在所有平台上传完之前保持草稿状态，全部成功后自动转为正式发布。只要有一个平台
-失败就停在草稿——那是该去排查的状态，不是该发出去的状态。
-
-记得让工作区 `Cargo.toml` 和 `desktop/src-tauri/tauri.conf.json` 里的 `version` 与标签保持
-一致——没有任何东西会检查它们是否吻合，而一个和标签对不上的安装包会让所有下载的人困惑。
+GitHub 标签发布流程和 CatVinci Studio Homebrew Formula 更新方式见
+[RELEASING.zh.md](./RELEASING.zh.md)。
 
 ## 许可
 

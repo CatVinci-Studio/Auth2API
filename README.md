@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="desktop/src-tauri/icons/icon.png" alt="Auth2API" width="120" height="120" />
+  <img src="assets/icon.png" alt="Auth2API" width="120" height="120" />
 </p>
 
 <h1 align="center">Auth2API</h1>
 
 <p align="center">
-  <strong>A thin shell that turns a ChatGPT subscription into an OpenAI-compatible API.</strong><br>
+  <strong>A CLI that turns a ChatGPT subscription into an OpenAI-compatible API.</strong><br>
   Sign in with your account, get <code>http://127.0.0.1:8787/v1</code>. Tokens come out of the
   subscription, not an API-key bill.
 </p>
@@ -24,21 +24,47 @@
 
 ---
 
-Comes two ways, on the same core:
+Auth2API is a single headless binary for local use, servers, and scripts.
 
-- **Desktop app** — a small panel: sign in, start the server, manage keys, watch usage.
-- **CLI** — `auth2api` for headless use on a server or in a script.
+## Install
 
-## Download
+### Homebrew (macOS, recommended)
 
-From [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest):
+```bash
+brew install CatVinci-Studio/tap/auth2api
+```
 
-| Platform | Desktop app | CLI |
-|---|---|---|
-| macOS (Apple Silicon) | `Auth2API_0.1.0_aarch64.dmg` | `auth2api-macos-arm64` |
-| macOS (Intel) | `Auth2API_0.1.0_x64.dmg` | `auth2api-macos-x64` |
-| Windows | `Auth2API_0.1.0_x64-setup.exe` | `auth2api-windows-x64.exe` |
-| Linux | `Auth2API_0.1.0_amd64.AppImage` · `_amd64.deb` | `auth2api-linux-x64` |
+Or tap CatVinci Studio first:
+
+```bash
+brew tap CatVinci-Studio/tap
+brew install auth2api
+```
+
+> The formula will be added to
+> [CatVinci-Studio/homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)
+> after the first CLI-only release is published.
+
+### GitHub Releases
+
+Download the archive for your platform from
+[Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest):
+
+| Platform | Archive |
+|---|---|
+| macOS Apple Silicon | `auth2api-macos-arm64.tar.gz` |
+| macOS Intel | `auth2api-macos-x64.tar.gz` |
+| Windows x64 | `auth2api-windows-x64.zip` |
+| Linux x64 | `auth2api-linux-x64.tar.gz` |
+
+Extract `auth2api` (`auth2api.exe` on Windows) into a directory in `PATH`. A
+`.sha256` checksum is attached beside every archive.
+
+### Build from source
+
+```bash
+cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
+```
 
 ## Use
 
@@ -54,8 +80,6 @@ Then point anything OpenAI-compatible at it:
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
 export OPENAI_API_KEY=sk-a2a-...
 ```
-
-The desktop app does the same in a window.
 
 ## License
 

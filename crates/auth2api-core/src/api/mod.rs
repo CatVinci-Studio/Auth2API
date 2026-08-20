@@ -6,8 +6,9 @@ pub mod responses;
 pub mod usage;
 
 use crate::config::Config;
-use axum::extract::State;
-use axum::http::{HeaderMap, StatusCode};
+use axum::extract::{Request, State};
+use axum::http::{header::ORIGIN, HeaderMap, StatusCode};
+use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::Json;
@@ -77,10 +78,29 @@ fn presented_secret(headers: &HeaderMap) -> &str {
     headers
         .get("authorization")
         .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer ").or_else(|| v.strip_prefix("bearer ")))
+        .and_then(|v| {
+            v.strip_prefix("Bearer ")
+                .or_else(|| v.strip_prefix("bearer "))
+        })
         .or_else(|| headers.get("x-api-key").and_then(|v| v.to_str().ok()))
         .unwrap_or_default()
         .trim()
+}
+
+/// Rejects browser cross-origin requests rather than advertising the local
+/// API to every website the user visits. This matters even on loopback: with
+/// no API keys configured, permissive CORS would let an arbitrary page spend
+/// the user's ChatGPT subscription through `127.0.0.1`.
+async fn reject_cross_origin(request: Request, next: Next) -> Response {
+    if request.headers().contains_key(ORIGIN) {
+        return ApiError::new(
+            StatusCode::FORBIDDEN,
+            "invalid_request_error",
+            "Browser cross-origin requests are not allowed.",
+        )
+        .into_response();
+    }
+    next.run(request).await
 }
 
 async fn health(State(state): State<AppState>) -> impl IntoResponse {
@@ -104,7 +124,7 @@ pub fn router(config: Arc<Config>) -> axum::Router {
         .route("/v1/chat/completions", post(chat::completions))
         .route("/v1/responses", post(responses::create))
         .route("/v1/usage", get(usage::report))
-        .layer(tower_http::cors::CorsLayer::permissive())
+        .layer(axum::middleware::from_fn(reject_cross_origin))
         .layer(tower_http::trace::TraceLayer::new_for_http())
         .with_state(state)
 }
@@ -148,6 +168,9 @@ mod tests {
     /// and hide the misconfiguration.
     #[test]
     fn an_authorization_header_without_the_bearer_scheme_yields_nothing() {
-        assert_eq!(presented_secret(&headers(&[("authorization", "sk-a2a-abc")])), "");
+        assert_eq!(
+            presented_secret(&headers(&[("authorization", "sk-a2a-abc")])),
+            ""
+        );
     }
 }

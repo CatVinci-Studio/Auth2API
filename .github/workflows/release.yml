@@ -1,22 +1,46 @@
-name: Release
+name: Release CLI
 
-# Tag-driven: pushing v0.1.0 builds every platform and publishes that tag.
-# The manual trigger exists so a failed run can be retried without moving the
-# tag, which would otherwise rewrite what a published version means.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       tag:
-        description: "Existing tag to build (e.g. v0.1.0)"
+        description: "Existing tag to build (for example v0.2.0)"
         required: true
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+
+      - name: Check tag and package versions
+        shell: bash
+        run: |
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          package_version="$(cargo metadata --no-deps --format-version 1 | python3 -c 'import json,sys; print(json.load(sys.stdin)["packages"][0]["version"])')"
+          test "$tag" = "v$package_version" || {
+            echo "tag $tag does not match Cargo version $package_version" >&2
+            exit 1
+          }
+
+      - run: cargo test --workspace --all-targets
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  build:
+    needs: test
     strategy:
       fail-fast: false
       matrix:
@@ -24,18 +48,23 @@ jobs:
           - platform: macos-latest
             target: aarch64-apple-darwin
             label: macos-arm64
+            executable: auth2api
+            archive: auth2api-macos-arm64.tar.gz
           - platform: macos-latest
             target: x86_64-apple-darwin
             label: macos-x64
-          # 22.04, not latest: Tauri v2 links against webkit2gtk-4.1, and
-          # building on a newer image produces a binary that will not start on
-          # the distributions most people are running.
+            executable: auth2api
+            archive: auth2api-macos-x64.tar.gz
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
             label: linux-x64
+            executable: auth2api
+            archive: auth2api-linux-x64.tar.gz
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
             label: windows-x64
+            executable: auth2api.exe
+            archive: auth2api-windows-x64.zip
 
     runs-on: ${{ matrix.platform }}
     steps:
@@ -43,86 +72,131 @@ jobs:
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - name: Install Linux build dependencies
-        if: matrix.platform == 'ubuntu-22.04'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev \
-            patchelf build-essential curl wget file libxdo-dev libssl-dev
-
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ matrix.target }}
 
       - uses: swatinem/rust-cache@v2
         with:
-          workspaces: ". -> target"
           key: ${{ matrix.target }}
 
-      - name: Test
-        # Only once, on the native Linux runner: the suite is
-        # platform-independent and running it four times only slows the release
-        # down. Cross-compiled targets could not run it anyway.
-        if: matrix.label == 'linux-x64'
-        run: cargo test --workspace
-
-      - name: Build and publish the desktop app
-        uses: tauri-apps/tauri-action@v0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/setup-python@v5
         with:
-          projectPath: ./desktop
-          args: --target ${{ matrix.target }}
-          tagName: ${{ github.event.inputs.tag || github.ref_name }}
-          releaseName: Auth2API ${{ github.event.inputs.tag || github.ref_name }}
-          releaseBody: |
-            Sign in with a ChatGPT account and serve it as a local
-            OpenAI-compatible API.
+          python-version: "3.x"
 
-            Desktop app bundles and the headless `auth2api` binary are attached
-            below. See the README for what this is and its caveats.
-          # Stays a draft for the duration of the matrix: the first platform to
-          # finish would otherwise publish a release the other three have not
-          # uploaded to yet, and anyone downloading in that window gets a
-          # version that silently supports one OS. The publish job below flips
-          # it once every platform is in.
-          releaseDraft: true
-          prerelease: false
-
-      - name: Build the headless CLI
+      - name: Build CLI
         run: cargo build --release -p auth2api-cli --target ${{ matrix.target }}
 
-      - name: Attach the CLI binary
+      - name: Package and checksum
+        shell: bash
+        env:
+          TARGET: ${{ matrix.target }}
+          EXECUTABLE: ${{ matrix.executable }}
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          mkdir dist
+          python - <<'PY'
+          import hashlib, os, pathlib, tarfile, zipfile
+
+          source = pathlib.Path("target") / os.environ["TARGET"] / "release" / os.environ["EXECUTABLE"]
+          archive = pathlib.Path("dist") / os.environ["ARCHIVE"]
+          if archive.suffix == ".zip":
+              with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+                  output.write(source, os.environ["EXECUTABLE"])
+          else:
+              with tarfile.open(archive, "w:gz") as output:
+                  output.add(source, arcname="auth2api")
+          digest = hashlib.sha256(archive.read_bytes()).hexdigest()
+          archive.with_name(archive.name + ".sha256").write_text(f"{digest}  {archive.name}\n")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: auth2api-${{ matrix.label }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: auth2api-*
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub Release
         shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag="${{ github.event.inputs.tag || github.ref_name }}"
-          src="target/${{ matrix.target }}/release/auth2api"
-          out="auth2api-${{ matrix.label }}"
-          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
-            src="$src.exe"; out="$out.exe"
-          fi
-          cp "$src" "$out"
-          # --clobber so a re-run replaces its own artifact instead of failing
-          # on a name that already exists.
-          gh release upload "$tag" "$out" --clobber
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --draft --title "Auth2API $tag" --notes-file - <<'EOF'
+          Auth2API command-line builds for macOS, Windows, and Linux.
 
-  publish:
-    needs: release
+          See the README for installation, usage, and the caveats of the unofficial ChatGPT backend.
+          EOF
+          fi
+          gh release upload "$tag" dist/* --clobber
+          gh release edit "$tag" --draft=false --latest
+          gh release view "$tag" --json assets --jq '.assets[].name'
+
+  homebrew:
+    needs: publish
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
 
-      - name: Publish the release
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: auth2api-macos-*
+          path: dist
+          merge-multiple: true
+
+      - name: Update CatVinci Studio tap
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAP_DEPLOY_KEY: ${{ secrets.TAP_DEPLOY_KEY }}
+        shell: bash
         run: |
+          if [ -z "$TAP_DEPLOY_KEY" ]; then
+            echo "TAP_DEPLOY_KEY is not configured; skipping the tap update."
+            exit 0
+          fi
+
           tag="${{ github.event.inputs.tag || github.ref_name }}"
-          # `needs` already guarantees every platform succeeded - a failed one
-          # leaves the release a draft, which is the state you want to inspect
-          # rather than ship.
-          gh release edit "$tag" --draft=false --latest
-          echo "Published $tag"
-          gh release view "$tag" --json assets --jq '.assets[].name'
+          version="${tag#v}"
+          arm_sha="$(awk '{print $1}' dist/auth2api-macos-arm64.tar.gz.sha256)"
+          x64_sha="$(awk '{print $1}' dist/auth2api-macos-x64.tar.gz.sha256)"
+
+          sed \
+            -e "s/VERSION/$version/g" \
+            -e "s/MACOS_ARM64_SHA256/$arm_sha/g" \
+            -e "s/MACOS_X64_SHA256/$x64_sha/g" \
+            packaging/homebrew/auth2api.rb.template > /tmp/auth2api.rb
+
+          mkdir -p ~/.ssh
+          ssh-keyscan github.com >> ~/.ssh/known_hosts
+          printf '%s\n' "$TAP_DEPLOY_KEY" > ~/.ssh/tap_key
+          chmod 600 ~/.ssh/tap_key
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/tap_key"
+          git clone git@github.com:CatVinci-Studio/homebrew-tap.git tap
+          mkdir -p tap/Formula
+          cp /tmp/auth2api.rb tap/Formula/auth2api.rb
+          cd tap
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Formula/auth2api.rb
+          if git diff --cached --quiet; then
+            echo "Homebrew formula is already current."
+            exit 0
+          fi
+          git commit -m "Update auth2api to $version"
+          git push origin HEAD:main

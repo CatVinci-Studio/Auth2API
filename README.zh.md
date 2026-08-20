@@ -1,11 +1,11 @@
 <p align="center">
-  <img src="desktop/src-tauri/icons/icon.png" alt="Auth2API" width="120" height="120" />
+  <img src="assets/icon.png" alt="Auth2API" width="120" height="120" />
 </p>
 
 <h1 align="center">Auth2API</h1>
 
 <p align="center">
-  <strong>把 ChatGPT 订阅转成 OpenAI 兼容 API 的一层薄壳。</strong><br>
+  <strong>把 ChatGPT 订阅转成 OpenAI 兼容 API 的命令行工具。</strong><br>
   用账号登录，得到 <code>http://127.0.0.1:8787/v1</code>。token 从订阅里出，不产生 API key 账单。
 </p>
 
@@ -23,21 +23,44 @@
 
 ---
 
-两种用法，同一份核心：
+Auth2API 是单个无头 CLI，适合本机、服务器和脚本使用。
 
-- **桌面端** —— 一个小面板：登录、开关服务、管理 key、看用量。
-- **命令行** —— `auth2api`，适合放在服务器上或写进脚本。
+## 安装
 
-## 下载
+### Homebrew（macOS，推荐）
 
-从 [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest) 获取：
+```bash
+brew install CatVinci-Studio/tap/auth2api
+```
 
-| 平台 | 桌面端 | 命令行 |
-|---|---|---|
-| macOS (Apple Silicon) | `Auth2API_0.1.0_aarch64.dmg` | `auth2api-macos-arm64` |
-| macOS (Intel) | `Auth2API_0.1.0_x64.dmg` | `auth2api-macos-x64` |
-| Windows | `Auth2API_0.1.0_x64-setup.exe` | `auth2api-windows-x64.exe` |
-| Linux | `Auth2API_0.1.0_amd64.AppImage` · `_amd64.deb` | `auth2api-linux-x64` |
+也可以先添加 CatVinci Studio 的 tap：
+
+```bash
+brew tap CatVinci-Studio/tap
+brew install auth2api
+```
+
+> Homebrew Formula 会在首个 CLI Release 发布后加入
+> [CatVinci-Studio/homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)。
+
+### GitHub Releases
+
+从 [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest) 下载对应压缩包：
+
+| 平台 | 文件 |
+|---|---|
+| macOS Apple Silicon | `auth2api-macos-arm64.tar.gz` |
+| macOS Intel | `auth2api-macos-x64.tar.gz` |
+| Windows x64 | `auth2api-windows-x64.zip` |
+| Linux x64 | `auth2api-linux-x64.tar.gz` |
+
+解压后把 `auth2api`（Windows 为 `auth2api.exe`）放入 `PATH`。每个压缩包旁边都附有 `.sha256` 校验文件。
+
+### 从源码安装
+
+```bash
+cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
+```
 
 ## 用法
 
@@ -47,14 +70,12 @@ auth2api keys new zed   # 生成 key，复制它
 auth2api serve          # http://127.0.0.1:8787/v1
 ```
 
-然后把任何 OpenAI 兼容的客户端指过来：
+然后把 OpenAI 兼容客户端指过来：
 
 ```bash
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
 export OPENAI_API_KEY=sk-a2a-...
 ```
-
-桌面端在窗口里做同样的事。
 
 ## 许可
 

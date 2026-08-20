@@ -6,9 +6,8 @@
 //! per-key usage meaningful and lets one be revoked without disturbing the
 //! rest.
 //!
-//! Keys live in `keys.json` rather than `config.toml` because the desktop app
-//! creates and revokes them at runtime; keeping them out of the hand-edited
-//! file means neither writer can clobber the other's changes.
+//! Keys live in `keys.json` rather than `config.toml` so runtime key changes
+//! cannot overwrite unrelated settings in the hand-edited config file.
 
 use crate::config::Config;
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine as _};

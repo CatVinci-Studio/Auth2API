@@ -1,9 +1,8 @@
 //! Auth2API core: the ChatGPT-account login, the OpenAI-shaped HTTP surface
 //! in front of it, and the accounting underneath.
 //!
-//! Everything user-facing is built on this - the `auth2api` CLI and the
-//! desktop app are both thin shells that call into here, so the two can never
-//! drift apart on what a login is or how a request is counted.
+//! The `auth2api` CLI is a thin shell over this library, keeping login,
+//! serving, key management, and accounting in one implementation.
 
 pub mod api;
 pub mod auth;
