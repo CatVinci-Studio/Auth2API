@@ -137,12 +137,6 @@ code { font-family: var(--mono); }
 .collapse-btn:hover { color: var(--text); border-color: var(--text); }
 .collapse-btn svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; transition: transform 150ms ease; }
 .section.is-collapsed .collapse-btn svg { transform: rotate(-90deg); }
-.quick-start { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; overflow: hidden; border: 1px solid var(--border); border-radius: 12px; background: var(--border); }
-.quick-start > div { min-width: 0; display: flex; align-items: center; gap: 12px; padding: 15px 18px; background: var(--surface); }
-.quick-start b { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; color: var(--accent-text); background: var(--accent); font-size: 12px; }
-.quick-start span { min-width: 0; display: flex; flex-direction: column; }
-.quick-start strong { font-size: 13px; }
-.quick-start small { color: var(--muted); }
 .section-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; }
 .section-head.compact { gap: 20px; }
 .section-head h2 { margin: 2px 0 6px; font-size: clamp(20px, 2.3vw, 28px); line-height: 1.2; letter-spacing: -0.025em; }
@@ -251,7 +245,8 @@ code { font-family: var(--mono); }
 .url-meta span::before { content: "•"; margin-right: 7px; color: var(--border-strong); }
 
 /* Keys and settings */
-.two-column { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr); align-items: start; gap: 24px; }
+.two-column { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr); align-items: stretch; gap: 24px; }
+.two-column > .section.is-collapsed { align-self: start; }
 .key-table { border: 1px solid var(--border); }
 .empty-keys { padding: 28px 20px; color: var(--muted); text-align: center; }
 .key {
@@ -338,7 +333,6 @@ code { font-family: var(--mono); }
 }
 
 @media (max-width: 720px) {
-  .quick-start { grid-template-columns: 1fr; }
   .site-head { position: static; align-items: flex-start; padding: 14px 18px; }
   .brand > div span { display: none; }
   .account { align-items: flex-end; }

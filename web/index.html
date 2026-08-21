@@ -56,18 +56,10 @@
       <main class="page">
         <footer id="error" class="error" hidden></footer>
 
-        <section class="quick-start" aria-label="Getting started">
-          <div><b>1</b><span><strong data-i18n="guide.start">Start the API</strong><small data-i18n="guide.startHelp">Use the service button below.</small></span></div>
-          <div><b>2</b><span><strong data-i18n="guide.key">Create a client key</strong><small data-i18n="guide.keyHelp">Recommended locally, required for LAN access.</small></span></div>
-          <div><b>3</b><span><strong data-i18n="guide.connect">Connect your client</strong><small data-i18n="guide.connectHelp">Copy the base URL and client key.</small></span></div>
-        </section>
-
         <section class="section service-section">
           <div class="section-head">
             <div>
-              <p class="eyebrow" data-i18n="service.eyebrow">SERVICE</p>
               <h2 data-i18n="service.title">OpenAI-compatible API</h2>
-              <p data-i18n="service.copy">Start the API and copy its base URL into your editor, SDK, or application.</p>
             </div>
             <div class="service-summary">
               <span id="service-state" class="badge">Stopped</span>
@@ -100,7 +92,6 @@
             <label class="field-group port-group">
               <span class="field-label" data-i18n="service.port">API port</span>
               <input id="port" type="number" min="1" max="65535" class="input" />
-              <small data-i18n="service.portHelp">Changing this while running restarts the API.</small>
             </label>
           </div>
 
@@ -114,7 +105,6 @@
             </div>
             <div class="url-meta">
               <span id="auth-state">No client key required</span>
-              <span id="model-state"></span>
             </div>
           </div>
         </section>
@@ -123,9 +113,7 @@
           <section class="section keys-section" data-section="keys">
             <div class="section-head compact">
               <div>
-                <p class="eyebrow" data-i18n="keys.eyebrow">ACCESS</p>
-                <h2 data-i18n="keys.title">Client API keys</h2>
-                <p data-i18n="keys.copy">Create a separate key for each editor, device, or integration so usage stays attributable.</p>
+                <h2 data-i18n="keys.title">Access keys</h2>
               </div>
               <div class="section-actions">
                 <button id="btn-new-key" class="btn" data-i18n="keys.new">+ New key</button>
@@ -143,16 +131,13 @@
               </div>
               <div id="key-list" class="key-list"></div>
             </div>
-            <p class="section-note" data-i18n="keys.note">With no keys, loopback requests are accepted without authentication. Sharing on the local network always requires at least one active key.</p>
             </div>
           </section>
 
           <section class="section settings-section" data-section="settings">
             <div class="section-head compact">
               <div>
-                <p class="eyebrow" data-i18n="settings.eyebrow">CONFIGURATION</p>
-                <h2 data-i18n="settings.title">Model and connection</h2>
-                <p data-i18n="settings.copy">These settings are persisted and also apply when the API is started from the command line.</p>
+                <h2 data-i18n="settings.title">Model and network</h2>
               </div>
               <button class="collapse-btn" data-collapse="settings" aria-label="Collapse section" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
             </div>
@@ -161,16 +146,13 @@
             <label class="form-field">
               <span data-i18n="settings.model">Default model</span>
               <select id="default-model" class="input"></select>
-              <small data-i18n="settings.modelHelp">Used when a client omits a model or asks for one unavailable to this login.</small>
             </label>
             <label class="form-field">
               <span data-i18n="settings.proxy">Upstream proxy</span>
               <input id="proxy" class="input" type="text" placeholder="http://, https:// or socks5://" data-i18n-placeholder="settings.proxyPlaceholder" />
-              <small data-i18n="settings.proxyHelp">Optional. Leave empty for a direct connection to ChatGPT.</small>
             </label>
             <div class="settings-foot">
-              <p data-i18n="settings.persist">Saved settings are reused the next time Auth2API starts.</p>
-              <button id="btn-save-settings" class="btn btn-primary" data-i18n="settings.save">Save settings</button>
+              <button id="btn-save-settings" class="btn btn-primary" data-i18n="settings.save">Save changes</button>
             </div>
             </div>
           </section>
@@ -179,9 +161,7 @@
         <section id="stats" class="section stats" data-section="usage">
           <div class="section-head compact">
             <div>
-              <p class="eyebrow" data-i18n="usage.eyebrow">USAGE</p>
               <h2 data-i18n="usage.title">Requests and tokens</h2>
-              <p data-i18n="usage.copy">Local accounting from completed API requests. Equivalent cost is a comparison, not a charge.</p>
             </div>
             <div class="stats-controls">
               <label>

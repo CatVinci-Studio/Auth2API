@@ -159,7 +159,6 @@ function render(next) {
   if (document.activeElement !== $("proxy")) $("proxy").value = next.proxy || "";
   $("port-display").textContent = next.port;
   $("auth-state").textContent = t(next.open_to_anyone ? "state.noKey" : "state.keyRequired");
-  $("model-state").textContent = t("state.model", { model: next.default_model });
 
   renderScope(next.open_host, next);
 
