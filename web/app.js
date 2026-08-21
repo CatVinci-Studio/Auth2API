@@ -3,7 +3,39 @@
 
 const controlToken = document.querySelector('meta[name="auth2api-control-token"]').content;
 const $ = (id) => document.getElementById(id);
-const num = (n) => (n ?? 0).toLocaleString();
+
+const messages = {
+  en: {
+    "gate.eyebrow": "LOCAL OPENAI-COMPATIBLE API", "gate.copy": "Sign in with your ChatGPT account, then manage the local API, client keys, models, and usage from this browser page.", "gate.login": "Sign in with ChatGPT", "gate.privacy": "The control panel and credentials stay on this machine.",
+    "header.subtitle": "Local control panel", "header.logout": "Sign out", "header.account": "ChatGPT account", "unit.tokens": "tokens", "unit.requests": "requests", "guide.start": "Start the API", "guide.startHelp": "Use the service button below.", "guide.key": "Create an access key", "guide.keyHelp": "Recommended locally and required for LAN access.", "guide.connect": "Connect your client", "guide.connectHelp": "Copy the base URL and access key.",
+    "service.eyebrow": "SERVICE", "service.title": "OpenAI-compatible API", "service.copy": "Start the API and copy its base URL into your editor, SDK, or application.", "service.network": "Network access", "service.local": "This machine", "service.lan": "Local network", "service.port": "API port", "service.portHelp": "Changing this while running restarts the API.", "service.baseUrl": "Base URL", "service.copyUrl": "Copy URL",
+    "keys.eyebrow": "ACCESS", "keys.title": "Access keys", "keys.copy": "Give each editor, device, or integration its own key. You can then revoke one client without affecting the others.", "keys.new": "+ New key", "keys.name": "Name", "keys.key": "Key", "keys.usage": "Usage", "keys.actions": "Actions", "keys.note": "With no keys, loopback requests are accepted without authentication. Sharing on the local network always requires at least one active key.",
+    "settings.eyebrow": "SETTINGS", "settings.title": "Model and network", "settings.copy": "Choose the model used by default and, only when needed, a network proxy.", "settings.model": "Model used by default", "settings.modelHelp": "Used when a client does not choose an available model.", "settings.proxy": "Network proxy (optional)", "settings.proxyPlaceholder": "Example: http://127.0.0.1:7890", "settings.proxyHelp": "Leave this empty unless your network requires a proxy to reach ChatGPT.", "settings.persist": "These choices are remembered for future launches.", "settings.save": "Save changes",
+    "usage.eyebrow": "USAGE", "usage.title": "Requests and tokens", "usage.copy": "Local accounting from completed API requests. Equivalent cost is a comparison, not a charge.", "usage.range": "Time range", "usage.all": "All time", "usage.day": "Last 24 hours", "usage.week": "Last 7 days", "usage.month": "Last 30 days", "usage.reset": "Reset usage", "usage.byDay": "Tokens by day", "usage.byHour": "Tokens by hour of day",
+    "state.running": "Running", "state.stopped": "Stopped", "state.start": "Start API", "state.stop": "Stop API", "state.noKey": "No client key required", "state.keyRequired": "Client API key required", "state.model": "Default model: {model}",
+    "scope.localHelp": "Only applications on this computer can connect.", "scope.lanHelp": "Other devices can connect through {host}. An active client API key is required.", "scope.noAddress": "Network mode is selected, but no reachable local network address was found.",
+    "key.empty": "No client keys yet. Local applications can currently connect without authentication.", "key.copy": "Copy full key", "key.revoked": "Key revoked", "key.revoke": "Revoke key but keep its usage history", "key.delete": "Permanently delete key", "key.rename": "Double-click to rename", "key.placeholder": "Key name", "key.revokeConfirm": "Revoke “{name}”? Existing clients using it will stop working.", "key.deleteConfirm": "Permanently delete “{name}”? Its historical usage will lose this name.",
+    "stats.total": "Total tokens", "stats.input": "Input tokens", "stats.output": "Output tokens", "stats.cost": "Equivalent API cost", "stats.requests": "{requests} requests · {failed} failed", "stats.cached": "{tokens} cached", "stats.reasoning": "{tokens} reasoning", "stats.byKey": "Usage by client key", "stats.byModel": "Usage by model", "stats.noPrice": "No prices set in config.toml", "stats.costHint": "Equivalent list price, not a charge", "stats.req": "{requests} req", "stats.resetConfirm": "Delete the complete local usage log? This cannot be undone.",
+    "common.collapse": "Collapse section", "common.expand": "Expand section", "common.copyFirst": "Start the API before copying its URL"
+  },
+  zh: {
+    "gate.eyebrow": "本地 OPENAI 兼容 API", "gate.copy": "登录 ChatGPT 账号，然后在这个网页中管理本地 API、客户端密钥、模型和用量。", "gate.login": "使用 ChatGPT 登录", "gate.privacy": "控制台和凭证始终保存在这台设备上。",
+    "header.subtitle": "本地控制台", "header.logout": "退出登录", "header.account": "ChatGPT 账号", "unit.tokens": "Token", "unit.requests": "个请求", "guide.start": "启动 API", "guide.startHelp": "使用下方的服务开关。", "guide.key": "创建访问密钥", "guide.keyHelp": "本机使用时建议创建，局域网访问时必须创建。", "guide.connect": "连接客户端", "guide.connectHelp": "复制基础地址和访问密钥。",
+    "service.eyebrow": "服务", "service.title": "OpenAI 兼容 API", "service.copy": "启动 API，然后将基础地址复制到编辑器、SDK 或其他应用中。", "service.network": "访问范围", "service.local": "仅本机", "service.lan": "局域网", "service.port": "API 端口", "service.portHelp": "运行时修改端口会自动重启 API。", "service.baseUrl": "基础地址", "service.copyUrl": "复制地址",
+    "keys.eyebrow": "访问控制", "keys.title": "访问密钥", "keys.copy": "为每个编辑器、设备或集成单独创建密钥。撤销某个客户端时不会影响其他客户端。", "keys.new": "+ 新建密钥", "keys.name": "名称", "keys.key": "密钥", "keys.usage": "用量", "keys.actions": "操作", "keys.note": "没有密钥时，本机请求可以匿名访问；开放到局域网时必须至少存在一个有效密钥。",
+    "settings.eyebrow": "设置", "settings.title": "模型与网络", "settings.copy": "选择默认使用的模型；只有网络需要时才填写代理。", "settings.model": "默认使用的模型", "settings.modelHelp": "客户端没有选择可用模型时使用这里的模型。", "settings.proxy": "网络代理（可选）", "settings.proxyPlaceholder": "例如：http://127.0.0.1:7890", "settings.proxyHelp": "除非当前网络需要通过代理连接 ChatGPT，否则请保持为空。", "settings.persist": "这些选择会在下次启动时继续使用。", "settings.save": "保存修改",
+    "usage.eyebrow": "用量", "usage.title": "请求与 Token", "usage.copy": "统计已完成的本地 API 请求。等价成本仅用于比较，并非实际扣费。", "usage.range": "时间范围", "usage.all": "全部时间", "usage.day": "最近 24 小时", "usage.week": "最近 7 天", "usage.month": "最近 30 天", "usage.reset": "清空用量", "usage.byDay": "每日 Token", "usage.byHour": "一天内各时段 Token",
+    "state.running": "运行中", "state.stopped": "已停止", "state.start": "启动 API", "state.stop": "停止 API", "state.noKey": "客户端无需密钥", "state.keyRequired": "客户端必须提供 API 密钥", "state.model": "默认模型：{model}",
+    "scope.localHelp": "只有这台电脑上的应用可以连接。", "scope.lanHelp": "其他设备可通过 {host} 连接，并且必须提供有效的客户端 API 密钥。", "scope.noAddress": "已选择局域网模式，但没有找到可访问的本地网络地址。",
+    "key.empty": "还没有客户端密钥，本机应用目前可以不经认证直接连接。", "key.copy": "复制完整密钥", "key.revoked": "密钥已撤销", "key.revoke": "撤销密钥但保留历史用量", "key.delete": "永久删除密钥", "key.rename": "双击重命名", "key.placeholder": "密钥名称", "key.revokeConfirm": "确定撤销“{name}”吗？正在使用它的客户端将立即无法访问。", "key.deleteConfirm": "确定永久删除“{name}”吗？历史用量将失去这个名称。",
+    "stats.total": "Token 总量", "stats.input": "输入 Token", "stats.output": "输出 Token", "stats.cost": "等价 API 成本", "stats.requests": "{requests} 个请求 · {failed} 个失败", "stats.cached": "{tokens} 已缓存", "stats.reasoning": "{tokens} 推理", "stats.byKey": "按客户端密钥", "stats.byModel": "按模型", "stats.noPrice": "config.toml 中尚未设置价格", "stats.costHint": "等价目录价格，并非实际扣费", "stats.req": "{requests} 个请求", "stats.resetConfirm": "确定删除全部本地用量记录吗？此操作无法撤销。",
+    "common.collapse": "折叠区域", "common.expand": "展开区域", "common.copyFirst": "请先启动 API 再复制地址"
+  }
+};
+
+let locale = localStorage.getItem("auth2api-language") || (navigator.language.toLowerCase().startsWith("zh") ? "zh" : "en");
+const num = (n) => (n ?? 0).toLocaleString(locale === "zh" ? "zh-CN" : "en-US");
+const t = (key, vars = {}) => Object.entries(vars).reduce((text, [name, value]) => text.replace(`{${name}}`, value), messages[locale][key] || messages.en[key] || key);
 
 /// Tokens are the unit that matters here, and they run to seven digits - so
 /// they are shown compact everywhere except tooltips, which keep the exact
@@ -16,7 +48,6 @@ function tok(n) {
 }
 
 let state = null;
-let expanded = false;
 
 function el(tag, props = {}, children = []) {
   const node = Object.assign(document.createElement(tag), props);
@@ -31,15 +62,15 @@ function svg(path) {
   return node;
 }
 
-/// The panel has no room for prose, so a failure shows as one line at the
-/// bottom - still shown, never swallowed into the console.
+/// Keep actionable backend errors visible in the page instead of sending
+/// users to the terminal or browser developer tools.
 function fail(error) {
   const node = $("error");
   if (!error) {
     node.hidden = true;
     return;
   }
-  node.textContent = String(error).split("\n")[0];
+  node.textContent = String(error);
   node.hidden = false;
 }
 
@@ -72,6 +103,28 @@ function copy(text, button) {
   navigator.clipboard.writeText(text).then(() => flash(button));
 }
 
+function applyLanguage() {
+  document.documentElement.lang = locale === "zh" ? "zh-CN" : "en";
+  document.querySelectorAll("[data-i18n]").forEach((node) => {
+    node.textContent = t(node.dataset.i18n);
+  });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach((node) => {
+    node.placeholder = t(node.dataset.i18nPlaceholder);
+  });
+  document.querySelectorAll(".language-select").forEach((select) => {
+    select.value = locale;
+  });
+  document.querySelectorAll("[data-collapse]").forEach((button) => {
+    const collapsed = button.closest(".section").classList.contains("is-collapsed");
+    button.title = t(collapsed ? "common.expand" : "common.collapse");
+    button.setAttribute("aria-label", button.title);
+  });
+  if (state) {
+    render(state);
+    if (state.signed_in) renderStats();
+  }
+}
+
 // --- status ----------------------------------------------------------------
 
 function render(next) {
@@ -81,15 +134,18 @@ function render(next) {
   $("app").hidden = !next.signed_in;
   if (!next.signed_in) return;
 
-  // The account has no column of its own; it hangs off the way out, which is
-  // the only thing anyone does with it.
-  const who = [next.account?.email, next.account?.plan, next.account?.account_id]
+  const accountName = next.account?.email || next.account?.account_id || t("header.account");
+  const accountMeta = [next.account?.plan, next.account?.email ? next.account?.account_id : null]
     .filter(Boolean)
     .join(" · ");
-  $("btn-logout").title = who ? `Sign out\n${who}` : "Sign out";
+  $("account-primary").textContent = accountName;
+  $("account-details").textContent = accountMeta;
 
   $("btn-power").classList.toggle("is-on", next.running);
-  $("btn-power").title = next.running ? "Stop" : "Start";
+  $("btn-power").title = t(next.running ? "state.stop" : "state.start");
+  $("power-label").textContent = t(next.running ? "state.stop" : "state.start");
+  $("service-state").textContent = t(next.running ? "state.running" : "state.stopped");
+  $("service-state").classList.toggle("is-on", next.running);
 
   // Never overwrite a field mid-edit; the address stays editable while the
   // server runs, and committing a change restarts it on the new one.
@@ -101,12 +157,13 @@ function render(next) {
     $("default-model").value = next.default_model;
   }
   if (document.activeElement !== $("proxy")) $("proxy").value = next.proxy || "";
-  $("config-path").textContent = next.config_path;
-  $("config-path").title = next.config_path;
+  $("port-display").textContent = next.port;
+  $("auth-state").textContent = t(next.open_to_anyone ? "state.noKey" : "state.keyRequired");
+  $("model-state").textContent = t("state.model", { model: next.default_model });
 
   renderScope(next.open_host, next);
 
-  $("btn-url").title = next.running ? `Copy ${baseUrl(next)}` : "Start first";
+  $("btn-url").title = next.running ? `${t("service.copyUrl")}: ${baseUrl(next)}` : t("common.copyFirst");
   $("btn-url").disabled = !next.running;
 }
 
@@ -130,6 +187,12 @@ function renderScope(shared, status) {
   $("host").textContent = host;
   $("host").classList.toggle("is-open", shared);
 
+  $("scope-help").textContent = shared
+    ? status?.lan_addrs?.length
+      ? t("scope.lanHelp", { host })
+      : t("scope.noAddress")
+    : t("scope.localHelp");
+
   const others = (status?.lan_addrs || []).slice(1);
   $("scope-net").title = shared
     ? status?.lan_addrs?.length
@@ -148,23 +211,37 @@ async function refresh() {
 function keyRow(key) {
   const copyBtn = el("button", {
     className: "icon",
-    title: "Copy key",
+    title: t("key.copy"),
     onclick: () => copy(key.secret, copyBtn),
   });
   copyBtn.append(svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/>'));
 
+  const revokeBtn = el("button", {
+    className: "icon",
+    title: t(key.revoked ? "key.revoked" : "key.revoke"),
+    disabled: key.revoked,
+    onclick: async () => {
+      if (!confirm(t("key.revokeConfirm", { name: key.name }))) return;
+      await call("revoke_key", { id: key.id });
+      await renderKeys();
+      await refresh();
+    },
+  });
+  revokeBtn.append(svg('<path d="M12 3l8 4v5c0 5-3.4 8-8 9-4.6-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/>'));
+
   const deleteBtn = el("button", {
     className: "icon icon-danger",
-    title: "Delete key",
+    title: t("key.delete"),
     onclick: async () => {
+      if (!confirm(t("key.deleteConfirm", { name: key.name }))) return;
       await call("delete_key", { id: key.id });
-      renderKeys();
-      refresh();
+      await renderKeys();
+      await refresh();
     },
   });
   deleteBtn.append(svg('<path d="M4 7h16"/><path d="M9 7V5h6v2"/><path d="M6 7l1 13h10l1-13"/>'));
 
-  const name = el("span", { className: "name", textContent: key.name, title: "Double-click to rename" });
+  const name = el("span", { className: "name", textContent: key.name, title: t("key.rename") });
   name.ondblclick = () => startRename(key, name);
 
   return el("div", { className: `key${key.revoked ? " is-revoked" : ""}` }, [
@@ -173,9 +250,9 @@ function keyRow(key) {
     el("span", {
       className: "tok",
       textContent: tok(key.total_tokens),
-      title: `${num(key.total_tokens)} tokens · ${num(key.requests)} requests`,
+      title: `${num(key.total_tokens)} ${t("unit.tokens")} · ${num(key.requests)} ${t("unit.requests")}`,
     }),
-    el("span", { className: "actions" }, [copyBtn, deleteBtn]),
+    el("span", { className: "actions" }, [copyBtn, revokeBtn, deleteBtn]),
   ]);
 }
 
@@ -206,7 +283,7 @@ function startRename(key, label) {
 /// Adds an unnamed row at the top and focuses it, so creating a key and
 /// naming it are one gesture rather than a form that lives on screen forever.
 function startCreate() {
-  const input = el("input", { className: "rename", placeholder: "name" });
+  const input = el("input", { className: "rename", placeholder: t("key.placeholder") });
   const row = el("div", { className: "key" }, [
     input,
     el("span", { className: "abbr" }),
@@ -234,7 +311,9 @@ function startCreate() {
 
 async function renderKeys() {
   const keys = await call("list_keys");
-  $("key-list").replaceChildren(...keys.map(keyRow));
+  $("key-list").replaceChildren(
+    ...(keys.length ? keys.map(keyRow) : [el("div", { className: "empty-keys", textContent: t("key.empty") })])
+  );
 }
 
 // --- stats -----------------------------------------------------------------
@@ -255,7 +334,7 @@ function plot(target, axisTarget, buckets, labelOf, labelEvery, hue) {
         "div",
         {
           className: "col",
-          title: `${labelOf(bucket)} · ${num(bucket.total_tokens)} tokens · ${num(bucket.requests)} req`,
+          title: `${labelOf(bucket)} · ${num(bucket.total_tokens)} ${t("unit.tokens")} · ${num(bucket.requests)} ${t("unit.requests")}`,
         },
         bar
       );
@@ -283,7 +362,7 @@ function split(target, heading, buckets, labelOf) {
     .map((bucket, i) => {
       const swatch = el("span", { className: "swatch" });
       swatch.style.setProperty("--bar", `var(${PALETTE[i % PALETTE.length]})`);
-      return el("div", { className: "line", title: `${num(bucket.total_tokens)} tokens` }, [
+      return el("div", { className: "line", title: `${num(bucket.total_tokens)} ${t("unit.tokens")}` }, [
         swatch,
         el("b", { textContent: labelOf(bucket) }),
         el("span", { textContent: tok(bucket.total_tokens) }),
@@ -298,18 +377,18 @@ async function renderStats() {
   const t = report.totals;
 
   $("tiles").replaceChildren(
-    tile("tokens", tok(t.total_tokens), num(t.total_tokens)),
-    tile("in", tok(t.prompt_tokens), `${tok(t.cached_tokens)} cached`),
-    tile("out", tok(t.completion_tokens), `${tok(t.reasoning_tokens)} reasoning`),
+    tile(t("stats.total"), tok(t.total_tokens), t("stats.requests", { requests: num(t.requests), failed: num(t.failed) })),
+    tile(t("stats.input"), tok(t.prompt_tokens), t("stats.cached", { tokens: tok(t.cached_tokens) })),
+    tile(t("stats.output"), tok(t.completion_tokens), t("stats.reasoning", { tokens: tok(t.reasoning_tokens) })),
     tile(
-      "usd",
+      t("stats.cost"),
       t.estimated_cost_usd == null ? "—" : `$${t.estimated_cost_usd.toFixed(2)}`,
-      `${num(t.requests)} req`,
+      t("stats.req", { requests: num(t.requests) }),
       // A subscription bills a flat monthly fee, so this is a comparison the
       // user opted into by pricing models in config.toml - never a charge.
       t.estimated_cost_usd == null
-        ? "No prices set in config.toml"
-        : "Equivalent list price, not a charge"
+        ? t("stats.noPrice")
+        : t("stats.costHint")
     )
   );
 
@@ -317,8 +396,8 @@ async function renderStats() {
   plot("chart-days", "axis-days", days, (b) => b.key.slice(5), days.length > 14 ? 5 : 2, "--c1");
   plot("chart-hours", "axis-hours", report.by_hour_of_day, (b) => `${b.key}`, 3, "--c2");
 
-  split("split-keys", "by key", report.by_key, (b) => b.label || b.key);
-  split("split-models", "by model", report.by_model, (b) => b.key);
+  split("split-keys", t("stats.byKey"), report.by_key, (b) => b.label || b.key);
+  split("split-models", t("stats.byModel"), report.by_model, (b) => b.key);
 }
 
 // --- wiring ----------------------------------------------------------------
@@ -328,7 +407,7 @@ $("btn-login").onclick = async (e) => {
   try {
     await call("login");
     await refresh();
-    await renderKeys();
+    await Promise.all([renderKeys(), renderStats()]);
   } finally {
     e.target.disabled = false;
   }
@@ -405,21 +484,39 @@ $("btn-save-settings").onclick = async (e) => {
 };
 
 $("btn-new-key").onclick = startCreate;
-
-$("btn-expand").onclick = async (e) => {
-  expanded = !expanded;
-  e.currentTarget.classList.toggle("is-open", expanded);
-  $("stats").hidden = !expanded;
-  $("app").classList.toggle("is-expanded", expanded);
-  if (expanded) renderStats();
-};
-
 $("window").onchange = renderStats;
 
+document.querySelectorAll(".language-select").forEach((select) => {
+  select.onchange = () => {
+    locale = select.value;
+    localStorage.setItem("auth2api-language", locale);
+    applyLanguage();
+  };
+});
+
+document.querySelectorAll("[data-collapse]").forEach((button) => {
+  const name = button.dataset.collapse;
+  const section = button.closest(".section");
+  const collapsed = localStorage.getItem(`auth2api-section-${name}`) === "collapsed";
+  section.classList.toggle("is-collapsed", collapsed);
+  button.setAttribute("aria-expanded", String(!collapsed));
+  button.onclick = () => {
+    const next = !section.classList.contains("is-collapsed");
+    section.classList.toggle("is-collapsed", next);
+    button.setAttribute("aria-expanded", String(!next));
+    button.title = t(next ? "common.expand" : "common.collapse");
+    button.setAttribute("aria-label", button.title);
+    localStorage.setItem(`auth2api-section-${name}`, next ? "collapsed" : "expanded");
+  };
+});
+
 $("btn-reset").onclick = async () => {
+  if (!confirm(t("stats.resetConfirm"))) return;
   await call("usage_reset");
-  renderStats();
-  renderKeys();
+  await Promise.all([renderStats(), renderKeys()]);
 };
 
-refresh().then(() => state?.signed_in && renderKeys());
+applyLanguage();
+refresh().then(() => {
+  if (state?.signed_in) return Promise.all([renderKeys(), renderStats()]);
+});

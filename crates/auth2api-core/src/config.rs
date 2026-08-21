@@ -134,14 +134,64 @@ impl Config {
 /// account per project, and what the tests use to stay out of the real one.
 pub const HOME_ENV: &str = "AUTH2API_HOME";
 
+fn cli_config_dir() -> Result<PathBuf, String> {
+    #[cfg(windows)]
+    {
+        if let Some(app_data) = std::env::var_os("APPDATA") {
+            return Ok(PathBuf::from(app_data).join("auth2api"));
+        }
+    }
+
+    #[cfg(not(windows))]
+    {
+        if let Some(xdg) = std::env::var_os("XDG_CONFIG_HOME") {
+            let xdg = PathBuf::from(xdg);
+            if xdg.is_absolute() {
+                return Ok(xdg.join("auth2api"));
+            }
+        }
+        return directories::BaseDirs::new()
+            .map(|dirs| dirs.home_dir().join(".config/auth2api"))
+            .ok_or_else(|| "cannot determine the home directory on this platform".to_string());
+    }
+
+    #[allow(unreachable_code)]
+    Err("cannot determine a config directory on this platform".to_string())
+}
+
+fn migrate_legacy_dir(legacy: &std::path::Path, current: &std::path::Path) -> Result<(), String> {
+    if legacy == current || !legacy.is_dir() || current.exists() {
+        return Ok(());
+    }
+    if let Some(parent) = current.parent() {
+        fs::create_dir_all(parent)
+            .map_err(|e| format!("cannot create {}: {e}", parent.display()))?;
+    }
+    fs::rename(legacy, current).map_err(|e| {
+        format!(
+            "cannot migrate Auth2API data from {} to {}: {e}",
+            legacy.display(),
+            current.display()
+        )
+    })?;
+    tracing::info!(from = %legacy.display(), to = %current.display(), "migrated CLI data directory");
+    Ok(())
+}
+
 pub fn config_dir() -> Result<PathBuf, String> {
-    let dir = match std::env::var(HOME_ENV) {
-        Ok(path) if !path.trim().is_empty() => PathBuf::from(path),
-        _ => directories::ProjectDirs::from("", "", "auth2api")
-            .ok_or_else(|| "cannot determine a config directory on this platform".to_string())?
-            .config_dir()
-            .to_path_buf(),
-    };
+    if let Ok(path) = std::env::var(HOME_ENV) {
+        if !path.trim().is_empty() {
+            let dir = PathBuf::from(path);
+            fs::create_dir_all(&dir)
+                .map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
+            return Ok(dir);
+        }
+    }
+
+    let dir = cli_config_dir()?;
+    if let Some(legacy) = directories::ProjectDirs::from("", "", "auth2api") {
+        migrate_legacy_dir(legacy.config_dir(), &dir)?;
+    }
     fs::create_dir_all(&dir).map_err(|e| format!("cannot create {}: {e}", dir.display()))?;
     Ok(dir)
 }
@@ -163,12 +213,37 @@ pub fn save(config: &Config) -> Result<PathBuf, String> {
     let path = config_path()?;
     let text = toml::to_string_pretty(config).map_err(|e| e.to_string())?;
     fs::write(&path, text).map_err(|e| format!("cannot write {}: {e}", path.display()))?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        fs::set_permissions(&path, fs::Permissions::from_mode(0o600))
+            .map_err(|e| format!("cannot chmod {}: {e}", path.display()))?;
+    }
     Ok(path)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn legacy_directory_is_moved_without_losing_files() {
+        let root = std::env::temp_dir().join(format!(
+            "auth2api-config-migration-{}-{}",
+            std::process::id(),
+            rand::random::<u64>()
+        ));
+        let legacy = root.join("legacy");
+        let current = root.join("new/config/auth2api");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(legacy.join("auth.json"), "credential").unwrap();
+
+        migrate_legacy_dir(&legacy, &current).unwrap();
+
+        assert!(!legacy.exists());
+        assert_eq!(fs::read_to_string(current.join("auth.json")).unwrap(), "credential");
+        let _ = fs::remove_dir_all(root);
+    }
 
     #[test]
     fn an_unusable_model_falls_back_instead_of_failing() {

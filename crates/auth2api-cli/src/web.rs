@@ -50,7 +50,6 @@ struct AppStatus {
     open_to_anyone: bool,
     open_host: bool,
     lan_addrs: Vec<LanAddr>,
-    config_path: String,
 }
 
 #[derive(Serialize)]
@@ -184,7 +183,6 @@ fn status_of(server: &Option<Server>) -> Result<AppStatus, String> {
         models: config.models.clone(),
         default_model: config.default_model.clone(),
         proxy: config.proxy.clone(),
-        config_path: config::config_path()?.display().to_string(),
     })
 }
 
@@ -235,15 +233,30 @@ async fn index(State(state): State<WebState>) -> impl IntoResponse {
 }
 
 async fn script() -> impl IntoResponse {
-    ([("content-type", "text/javascript; charset=utf-8")], SCRIPT)
+    (
+        [
+            ("content-type", "text/javascript; charset=utf-8"),
+            ("cache-control", "no-store"),
+        ],
+        SCRIPT,
+    )
 }
 
 async fn style() -> impl IntoResponse {
-    ([("content-type", "text/css; charset=utf-8")], STYLE)
+    (
+        [
+            ("content-type", "text/css; charset=utf-8"),
+            ("cache-control", "no-store"),
+        ],
+        STYLE,
+    )
 }
 
 async fn icon() -> impl IntoResponse {
-    ([("content-type", "image/png")], ICON)
+    (
+        [("content-type", "image/png"), ("cache-control", "no-store")],
+        ICON,
+    )
 }
 
 async fn status(State(state): State<WebState>) -> WebResult<AppStatus> {

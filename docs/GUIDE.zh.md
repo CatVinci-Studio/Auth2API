@@ -201,8 +201,10 @@ models = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
 
 ## 配置
 
-`config.toml`、`auth.json`、`keys.json`、`usage.jsonl` 位于系统配置目录
-（`auth2api config path` 会打印路径）。设置 `AUTH2API_HOME` 可以换到别处——想给每个项目
+`config.toml`、`auth.json`、`keys.json`、`usage.jsonl` 默认位于 macOS/Linux 的
+`~/.config/auth2api`（Windows 为 `%APPDATA%\\auth2api`）。`auth2api config path` 会打印实际
+路径。旧版 macOS 的 `~/Library/Application Support/auth2api` 会自动迁移。设置
+`AUTH2API_HOME` 可以换到别处——想给每个项目
 用不同账号时很方便。
 
 | 键 | 默认值 | |

@@ -4,133 +4,224 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="auth2api-control-token" content="__CONTROL_TOKEN__" />
-    <title>Auth2API</title>
-    <link rel="stylesheet" href="style.css" />
+    <title>Auth2API Control Panel</title>
+    <link rel="stylesheet" href="/style.css" />
   </head>
   <body>
-    <!-- Signed out: one button, nothing else. -->
     <section id="gate" class="gate" hidden>
-      <span class="mark mark-lg" aria-hidden="true"></span>
-      <button id="btn-login" class="btn btn-primary btn-lg">Sign in with ChatGPT</button>
+      <label class="language-picker language-floating">
+        <span class="sr-only">Language</span>
+        <select class="language-select" aria-label="Language">
+          <option value="en">English</option>
+          <option value="zh">中文</option>
+        </select>
+      </label>
+      <div class="gate-content">
+        <span class="mark mark-lg" aria-hidden="true"></span>
+        <div>
+          <p class="eyebrow" data-i18n="gate.eyebrow">LOCAL OPENAI-COMPATIBLE API</p>
+          <h1>Auth2API</h1>
+          <p class="gate-copy" data-i18n="gate.copy">Sign in with your ChatGPT account, then manage the local API, client keys, models, and usage from this browser page.</p>
+        </div>
+        <button id="btn-login" class="btn btn-primary btn-lg" data-i18n="gate.login">Sign in with ChatGPT</button>
+        <p class="privacy-note" data-i18n="gate.privacy">The control panel and credentials stay on this machine.</p>
+      </div>
     </section>
 
-    <!-- Signed in -->
-    <section id="app" class="app" hidden>
-      <div class="panel">
-        <header class="head">
-          <button id="btn-power" class="power" title="Start" aria-label="Start server">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 4v8" />
-              <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
-            </svg>
-          </button>
-          <div class="addr">
-            <div class="scope" role="group" aria-label="Who can reach this server">
-              <button id="scope-local" class="seg" title="This machine only">
+    <div id="app" class="app" hidden>
+      <header class="site-head">
+        <div class="brand">
+          <span class="mark" aria-hidden="true"></span>
+          <div>
+            <strong>Auth2API</strong>
+            <span data-i18n="header.subtitle">Local control panel</span>
+          </div>
+        </div>
+        <div class="account">
+          <div>
+            <strong id="account-primary">ChatGPT account</strong>
+            <span id="account-details"></span>
+          </div>
+          <label class="language-picker">
+            <span class="sr-only">Language</span>
+            <select class="language-select" aria-label="Language">
+              <option value="en">English</option>
+              <option value="zh">中文</option>
+            </select>
+          </label>
+          <button id="btn-logout" class="btn btn-quiet" data-i18n="header.logout">Sign out</button>
+        </div>
+      </header>
+
+      <main class="page">
+        <footer id="error" class="error" hidden></footer>
+
+        <section class="quick-start" aria-label="Getting started">
+          <div><b>1</b><span><strong data-i18n="guide.start">Start the API</strong><small data-i18n="guide.startHelp">Use the service button below.</small></span></div>
+          <div><b>2</b><span><strong data-i18n="guide.key">Create a client key</strong><small data-i18n="guide.keyHelp">Recommended locally, required for LAN access.</small></span></div>
+          <div><b>3</b><span><strong data-i18n="guide.connect">Connect your client</strong><small data-i18n="guide.connectHelp">Copy the base URL and client key.</small></span></div>
+        </section>
+
+        <section class="section service-section">
+          <div class="section-head">
+            <div>
+              <p class="eyebrow" data-i18n="service.eyebrow">SERVICE</p>
+              <h2 data-i18n="service.title">OpenAI-compatible API</h2>
+              <p data-i18n="service.copy">Start the API and copy its base URL into your editor, SDK, or application.</p>
+            </div>
+            <div class="service-summary">
+              <span id="service-state" class="badge">Stopped</span>
+              <button id="btn-power" class="btn btn-primary power" title="Start server">
                 <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M4 11l8-6 8 6" /><path d="M6 10v9h12v-9" />
+                  <path d="M12 4v8" />
+                  <path d="M18.4 6.6a9 9 0 1 1-12.8 0" />
                 </svg>
-              </button>
-              <button id="scope-net" class="seg" title="Share on this network">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <circle cx="12" cy="12" r="8" /><path d="M4 12h16" />
-                  <path d="M12 4a13 13 0 0 1 0 16a13 13 0 0 1 0-16" />
-                </svg>
+                <span id="power-label">Start API</span>
               </button>
             </div>
-            <span id="host" class="host">127.0.0.1</span>
-            <span class="colon">:</span>
-            <input id="port" type="number" min="1" max="65535" class="port" />
-            <button id="btn-url" class="icon" title="Copy base URL" aria-label="Copy base URL">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <rect x="9" y="9" width="11" height="11" rx="2" />
-                <path d="M5 15V5a2 2 0 0 1 2-2h8" />
-              </svg>
-            </button>
           </div>
-          <button id="btn-logout" class="icon" title="Sign out" aria-label="Sign out">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3" />
-              <path d="M10 17l-5-5 5-5" />
-              <path d="M5 12h11" />
-            </svg>
-          </button>
-        </header>
 
-        <div class="keys">
-          <div class="key key-head">
-            <span class="name">name</span>
-            <span class="abbr">key</span>
-            <span class="tok">tokens</span>
-            <span class="actions">
-              <button id="btn-new-key" class="icon" title="New key" aria-label="New key">
-                <svg viewBox="0 0 24 24" aria-hidden="true">
-                  <path d="M12 5v14" /><path d="M5 12h14" />
-                </svg>
-              </button>
-            </span>
+          <div class="service-grid">
+            <div class="field-group reach-group">
+              <span class="field-label" data-i18n="service.network">Network access</span>
+              <div class="scope" role="group" aria-label="Who can reach this server">
+                <button id="scope-local" class="seg">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-6 8 6" /><path d="M6 10v9h12v-9" /></svg>
+                  <span data-i18n="service.local">This machine</span>
+                </button>
+                <button id="scope-net" class="seg">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" /><path d="M4 12h16" /><path d="M12 4a13 13 0 0 1 0 16a13 13 0 0 1 0-16" /></svg>
+                  <span data-i18n="service.lan">Local network</span>
+                </button>
+              </div>
+              <small id="scope-help">Only applications on this computer can connect.</small>
+            </div>
+
+            <label class="field-group port-group">
+              <span class="field-label" data-i18n="service.port">API port</span>
+              <input id="port" type="number" min="1" max="65535" class="input" />
+              <small data-i18n="service.portHelp">Changing this while running restarts the API.</small>
+            </label>
           </div>
-          <div id="key-list" class="key-list"></div>
+
+          <div class="url-block">
+            <div>
+              <span class="field-label" data-i18n="service.baseUrl">Base URL</span>
+              <div class="url-value">
+                <code>http://<span id="host">127.0.0.1</span>:<span id="port-display">8787</span>/v1</code>
+                <button id="btn-url" class="btn btn-copy" disabled data-i18n="service.copyUrl">Copy URL</button>
+              </div>
+            </div>
+            <div class="url-meta">
+              <span id="auth-state">No client key required</span>
+              <span id="model-state"></span>
+            </div>
+          </div>
+        </section>
+
+        <div class="two-column">
+          <section class="section keys-section" data-section="keys">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow" data-i18n="keys.eyebrow">ACCESS</p>
+                <h2 data-i18n="keys.title">Client API keys</h2>
+                <p data-i18n="keys.copy">Create a separate key for each editor, device, or integration so usage stays attributable.</p>
+              </div>
+              <div class="section-actions">
+                <button id="btn-new-key" class="btn" data-i18n="keys.new">+ New key</button>
+                <button class="collapse-btn" data-collapse="keys" aria-label="Collapse section" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
+              </div>
+            </div>
+
+            <div class="section-body">
+            <div class="key-table">
+              <div class="key key-head">
+                <span class="name" data-i18n="keys.name">Name</span>
+                <span class="abbr" data-i18n="keys.key">Key</span>
+                <span class="tok" data-i18n="keys.usage">Usage</span>
+                <span class="actions" data-i18n="keys.actions">Actions</span>
+              </div>
+              <div id="key-list" class="key-list"></div>
+            </div>
+            <p class="section-note" data-i18n="keys.note">With no keys, loopback requests are accepted without authentication. Sharing on the local network always requires at least one active key.</p>
+            </div>
+          </section>
+
+          <section class="section settings-section" data-section="settings">
+            <div class="section-head compact">
+              <div>
+                <p class="eyebrow" data-i18n="settings.eyebrow">CONFIGURATION</p>
+                <h2 data-i18n="settings.title">Model and connection</h2>
+                <p data-i18n="settings.copy">These settings are persisted and also apply when the API is started from the command line.</p>
+              </div>
+              <button class="collapse-btn" data-collapse="settings" aria-label="Collapse section" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
+            </div>
+
+            <div class="section-body settings-body">
+            <label class="form-field">
+              <span data-i18n="settings.model">Default model</span>
+              <select id="default-model" class="input"></select>
+              <small data-i18n="settings.modelHelp">Used when a client omits a model or asks for one unavailable to this login.</small>
+            </label>
+            <label class="form-field">
+              <span data-i18n="settings.proxy">Upstream proxy</span>
+              <input id="proxy" class="input" type="text" placeholder="http://, https:// or socks5://" data-i18n-placeholder="settings.proxyPlaceholder" />
+              <small data-i18n="settings.proxyHelp">Optional. Leave empty for a direct connection to ChatGPT.</small>
+            </label>
+            <div class="settings-foot">
+              <p data-i18n="settings.persist">Saved settings are reused the next time Auth2API starts.</p>
+              <button id="btn-save-settings" class="btn btn-primary" data-i18n="settings.save">Save settings</button>
+            </div>
+            </div>
+          </section>
         </div>
 
-        <details class="settings">
-          <summary>Settings</summary>
-          <label>
-            <span>Default model</span>
-            <select id="default-model"></select>
-          </label>
-          <label>
-            <span>Upstream proxy</span>
-            <input id="proxy" type="text" placeholder="http://, https:// or socks5://" />
-          </label>
-          <div class="settings-foot">
-            <span id="config-path"></span>
-            <button id="btn-save-settings" class="btn">Save</button>
+        <section id="stats" class="section stats" data-section="usage">
+          <div class="section-head compact">
+            <div>
+              <p class="eyebrow" data-i18n="usage.eyebrow">USAGE</p>
+              <h2 data-i18n="usage.title">Requests and tokens</h2>
+              <p data-i18n="usage.copy">Local accounting from completed API requests. Equivalent cost is a comparison, not a charge.</p>
+            </div>
+            <div class="stats-controls">
+              <label>
+                <span data-i18n="usage.range">Time range</span>
+                <select id="window" class="input">
+                  <option value="" data-i18n="usage.all">All time</option>
+                  <option value="24" data-i18n="usage.day">Last 24 hours</option>
+                  <option value="168" data-i18n="usage.week">Last 7 days</option>
+                  <option value="720" data-i18n="usage.month">Last 30 days</option>
+                </select>
+              </label>
+              <button id="btn-reset" class="btn btn-danger" data-i18n="usage.reset">Reset usage</button>
+              <button class="collapse-btn" data-collapse="usage" aria-label="Collapse section" aria-expanded="true"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" /></svg></button>
+            </div>
           </div>
-        </details>
 
-        <footer id="error" class="error" hidden></footer>
-      </div>
+          <div class="section-body usage-body">
+          <div id="tiles" class="tiles"></div>
 
-      <button id="btn-expand" class="handle" title="Usage" aria-label="Show usage">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-      </button>
+          <div class="charts">
+            <figure class="plot">
+              <figcaption data-i18n="usage.byDay">Tokens by day</figcaption>
+              <div id="chart-days" class="cols"></div>
+              <div id="axis-days" class="axis"></div>
+            </figure>
+            <figure class="plot">
+              <figcaption data-i18n="usage.byHour">Tokens by hour of day</figcaption>
+              <div id="chart-hours" class="cols"></div>
+              <div id="axis-hours" class="axis"></div>
+            </figure>
+          </div>
 
-      <aside id="stats" class="stats" hidden>
-        <div class="stats-head">
-          <select id="window">
-            <option value="">∞</option>
-            <option value="24">24h</option>
-            <option value="168">7d</option>
-            <option value="720">30d</option>
-          </select>
-          <button id="btn-reset" class="icon icon-danger" title="Reset usage log" aria-label="Reset usage log">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M4 7h16" /><path d="M9 7V5h6v2" />
-              <path d="M6 7l1 13h10l1-13" />
-            </svg>
-          </button>
-        </div>
-        <div id="tiles" class="tiles"></div>
-
-        <figure class="plot">
-          <figcaption id="cap-days">tokens / day</figcaption>
-          <div id="chart-days" class="cols"></div>
-          <div id="axis-days" class="axis"></div>
-        </figure>
-
-        <figure class="plot">
-          <figcaption id="cap-hours">tokens / hour of day</figcaption>
-          <div id="chart-hours" class="cols"></div>
-          <div id="axis-hours" class="axis"></div>
-        </figure>
-
-        <div class="splits">
-          <div id="split-keys" class="split"></div>
-          <div id="split-models" class="split"></div>
-        </div>
-      </aside>
-    </section>
+          <div class="splits">
+            <div id="split-keys" class="split"></div>
+            <div id="split-models" class="split"></div>
+          </div>
+          </div>
+        </section>
+      </main>
+    </div>
 
     <script src="/app.js"></script>
   </body>

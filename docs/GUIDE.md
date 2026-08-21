@@ -222,9 +222,12 @@ first experience than an answer.
 
 ## Configuration
 
-`config.toml`, `auth.json`, `keys.json` and `usage.jsonl` live in the platform
-config directory (`auth2api config path` prints it). Set `AUTH2API_HOME` to put
-them somewhere else — handy for keeping a separate account per project.
+`config.toml`, `auth.json`, `keys.json` and `usage.jsonl` default to
+`~/.config/auth2api` on macOS/Linux and `%APPDATA%\\auth2api` on Windows.
+`auth2api config path` prints the effective path. The old macOS
+`~/Library/Application Support/auth2api` directory is migrated automatically.
+Set `AUTH2API_HOME` to put them somewhere else — handy for keeping a separate
+account per project.
 
 | Key | Default | |
 |---|---|---|
