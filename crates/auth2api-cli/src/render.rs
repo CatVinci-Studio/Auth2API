@@ -31,16 +31,15 @@ fn cost_column(cost: Option<f64>) -> String {
 }
 
 pub fn key_table(keys: &[ApiKey], report: &Report) {
-    println!("ID           NAME               KEY                   TOKENS       REQ  LAST USED");
+    println!("ID           NAME                     TOKENS       REQ  LAST USED");
     for key in keys {
         let usage = report.by_key.iter().find(|b| b.key == key.id);
         println!(
-            "{:<12} {:<18} {:<16} {:>12}  {:>8}  {}{}",
+            "{:<12} {:<18} {:>12}  {:>8}  {}{}\n             {}",
             key.id,
             // A long name would otherwise push every following column out of
             // alignment and make the table unreadable.
             truncate(&key.name, 18),
-            key.masked(),
             usage.map(|u| thousands(u.total_tokens)).unwrap_or_else(|| "0".into()),
             usage.map(|u| thousands(u.requests)).unwrap_or_else(|| "0".into()),
             usage
@@ -48,6 +47,9 @@ pub fn key_table(keys: &[ApiKey], report: &Report) {
                 .map(short_time)
                 .unwrap_or_else(|| "never".into()),
             if key.revoked { "   (revoked)" } else { "" },
+            // The full secret: this is the user's own terminal, and the same
+            // text already sits in keys.json beside the credential.
+            key.secret,
         );
     }
 
@@ -102,7 +104,7 @@ pub fn report(report: &Report, hours: Option<i64>) {
                 println!("                  excludes unpriced: {}", t.unpriced_models.join(", "));
             }
         }
-        None => println!("  equivalent cost -  (no prices configured; see `auth2api config init`)"),
+        None => println!("  equivalent cost -  (add [pricing] to config.toml to compare)"),
     }
 
     println!("\n  by model");

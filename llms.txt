@@ -86,10 +86,8 @@ mandatory for every caller from then on.
 
 ```bash
 auth2api keys new <name>     # prints sk-a2a-...
-auth2api keys list           # ids, names, usage per key
-auth2api keys show <id>      # print a secret again
-auth2api keys revoke <id>    # stop it working, keep its history
-auth2api keys delete <id>
+auth2api keys                # every key in full, with usage per key
+auth2api keys delete <id>    # stops working immediately
 ```
 
 Send a key as `Authorization: Bearer sk-a2a-...` or `x-api-key: sk-a2a-...`.
@@ -100,11 +98,9 @@ without one.
 
 ```
 auth2api [--port N] [--host H] [--proxy URL] [--model M]   sign in if needed, then serve
-auth2api serve [same flags]    serve only; never opens a browser (servers, scripts)
 auth2api login | logout | status
-auth2api keys [list|new|show|rename|revoke|delete]
-auth2api stats [--hours N] [--json] [--reset]
-auth2api config [show|path|init]
+auth2api keys [new <name> | delete <id>]
+auth2api stats [--hours N] [--json]
 auth2api guide                 print this file
 ```
 
@@ -118,7 +114,7 @@ auth2api guide                 print this file
 
 - `auth.json` - the ChatGPT credential. Secret. Never print, copy or commit it.
 - `keys.json` - local API keys. Secret.
-- `config.toml` - optional: `host`, `port`, `proxy`, `default_model`, `models`,
+- `config.toml` - optional, absent by default; create it by hand: `host`, `port`, `proxy`, `default_model`, `models`,
   `model_aliases` (e.g. `"gpt-4o" = "gpt-5.6-terra"`), `default_instructions`,
   `pricing`. Read at startup; restart to apply.
 - `usage.jsonl` - one line per request; holds key ids and names, no secrets.

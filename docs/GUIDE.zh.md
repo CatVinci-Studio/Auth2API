@@ -107,7 +107,6 @@ export OPENAI_API_KEY=anything   # 创建 key 之前这个值不会被检查
 其余命令：
 
 ```bash
-auth2api serve      # 只启动服务，绝不打开浏览器；未登录时仅警告（服务器、脚本用）
 auth2api login      # 只登录
 auth2api logout     # 删除已保存的凭证
 auth2api status     # 当前登录的账号和各文件的位置
@@ -139,18 +138,13 @@ auth2api guide      # 打印给 AI 读的说明
 
 ```bash
 auth2api keys new phone      # 新建
-auth2api keys list           # 名称、打码后的密钥、已用 token
-auth2api keys show k_ab12    # 再次打印完整密钥
-auth2api keys revoke k_ab12  # 停用，但保留历史用量
-auth2api keys delete k_ab12  # 彻底删除
+auth2api keys                # 列出全部 key（完整密钥）和已用 token
+auth2api keys delete k_ab12  # 删除，立即失效
 ```
 
-两个刻意的行为：
-
-- **一个 key 都没有时**，服务接受任何能连上它的调用方。这是零配置的本机场景，此时它会
-  拒绝绑定到 loopback 以外的任何地址。
-- **撤销最后一个 key 不会让服务重新敞开。** 只要 key 存在过，门就一直关着；只有把它们
-  全部删除才回到开放状态，而删除是一个明确的动作，不是某个操作的副作用。
+**一个 key 都没有时**，服务接受任何能连上它的调用方。这是零配置的本机场景，此时它会
+拒绝绑定到 loopback 以外的任何地址。创建第一个 key 之后，所有调用方都必须带 key；把
+key 全部删除则回到开放状态。
 
 ## 用量与花费
 
@@ -178,7 +172,7 @@ output = 10.0
 
 ## 局域网共享
 
-运行 `auth2api serve --host 0.0.0.0` 后，其他机器就能访问。有两件事会自动发生：
+运行 `auth2api --host 0.0.0.0` 后，其他机器就能访问。有两件事会自动发生：
 
 - **必须有 API key。** 没有 key 时绑定到非 loopback 地址会被直接拒绝，而不是给个警告
   ——那种状态下这个服务就是你订阅额度的开放中继。
@@ -208,8 +202,8 @@ models = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
 ## 配置
 
 `config.toml`、`auth.json`、`keys.json`、`usage.jsonl` 默认位于 macOS/Linux 的
-`~/.config/auth2api`（Windows 为 `%APPDATA%\\auth2api`）。`auth2api config path` 会打印实际
-路径。旧版 macOS 的 `~/Library/Application Support/auth2api` 会自动迁移。设置
+`~/.config/auth2api`（Windows 为 `%APPDATA%\\auth2api`）。`auth2api status` 会打印实际
+路径。`config.toml` 是可选的：需要改哪一项，就手动建文件只写那一项。旧版 macOS 的 `~/Library/Application Support/auth2api` 会自动迁移。设置
 `AUTH2API_HOME` 可以换到别处——想给每个项目
 用不同账号时很方便。
 

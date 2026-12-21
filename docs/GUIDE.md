@@ -113,7 +113,6 @@ export OPENAI_API_KEY=anything   # not checked until you create a key
 The other commands:
 
 ```bash
-auth2api serve      # serve only, never opens a browser; warns if not signed in
 auth2api login      # sign in only
 auth2api logout     # delete the stored credential
 auth2api status     # who is signed in, where the files live
@@ -149,20 +148,14 @@ own — which is what makes the per-key usage meaningful.
 
 ```bash
 auth2api keys new phone      # mint one
-auth2api keys list           # names, masked secrets, tokens used
-auth2api keys show k_ab12    # print a secret again
-auth2api keys revoke k_ab12  # stop it working, keep its history
-auth2api keys delete k_ab12  # remove it outright
+auth2api keys                # every key in full, with tokens used
+auth2api keys delete k_ab12  # remove it; it stops working immediately
 ```
 
-Two behaviours that are deliberate:
-
-- With **no keys at all**, the server serves any caller that can reach it.
-  That is the zero-setup loopback case, and `serve` refuses to bind anything
-  but loopback in that state.
-- **Revoking your last key does not reopen the server.** Once keys exist the
-  door stays shut; only deleting them all returns to the open state, which is
-  an explicit act rather than a side effect.
+With **no keys at all**, the server serves any caller that can reach it. That
+is the zero-setup loopback case, and it refuses to bind anything but loopback
+in that state. Creating the first key makes one mandatory for every caller;
+deleting them all returns to the open state.
 
 ## Usage and cost
 
@@ -196,7 +189,7 @@ authoritative-looking figures that are wrong the moment a price changes.
 
 ## Sharing on a local network
 
-Run `auth2api serve --host 0.0.0.0` to let other machines reach it. Two
+Run `auth2api --host 0.0.0.0` to let other machines reach it. Two
 things happen automatically:
 
 - **An API key is required.** Binding off-loopback without one is refused, not
@@ -232,7 +225,8 @@ first experience than an answer.
 
 `config.toml`, `auth.json`, `keys.json` and `usage.jsonl` default to
 `~/.config/auth2api` on macOS/Linux and `%APPDATA%\\auth2api` on Windows.
-`auth2api config path` prints the effective path. The old macOS
+`auth2api status` prints the effective paths. `config.toml` is optional: create
+it by hand with only the keys you want to change. The old macOS
 `~/Library/Application Support/auth2api` directory is migrated automatically.
 Set `AUTH2API_HOME` to put them somewhere else — handy for keeping a separate
 account per project.

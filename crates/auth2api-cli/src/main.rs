@@ -31,22 +31,19 @@ enum Command {
     Logout,
     /// Show who is signed in and where the files live.
     Status,
-    /// Run the API server only; never opens a browser to sign in.
+    /// The older spelling of running the server, kept so existing scripts
+    /// and service files keep working: serves without ever opening a browser.
+    #[command(hide = true)]
     Serve(ServeArgs),
     /// Print the guide written for AI agents (endpoints, limits, setup).
     Guide,
-    /// Create and manage the API keys clients use to reach this server.
+    /// List the API keys clients must present; `keys new` adds one.
     Keys {
         #[command(subcommand)]
         action: Option<KeyAction>,
     },
-    /// Show token usage, equivalent cost, and when the server gets used.
+    /// Show token usage and when the server gets used.
     Stats(StatsArgs),
-    /// Print or create the config file.
-    Config {
-        #[command(subcommand)]
-        action: Option<ConfigAction>,
-    },
 }
 
 #[derive(Subcommand)]
@@ -58,24 +55,8 @@ enum KeyAction {
         /// A label to recognise it by later, e.g. "zed" or "phone".
         name: Option<String>,
     },
-    /// Print a key's full secret again.
-    Show { id: String },
-    /// Give a key a different name.
-    Rename { id: String, name: String },
-    /// Stop a key working, keeping its usage history readable.
-    Revoke { id: String },
-    /// Remove a key entirely; its past usage loses its name.
+    /// Remove a key; it stops working immediately.
     Delete { id: String },
-}
-
-#[derive(Subcommand)]
-enum ConfigAction {
-    /// Print the config file path.
-    Path,
-    /// Write a config file with the current effective settings.
-    Init,
-    /// Print the effective settings.
-    Show,
 }
 
 #[derive(clap::Args, Default)]
@@ -102,9 +83,6 @@ struct StatsArgs {
     /// Print the raw report as JSON.
     #[arg(long)]
     json: bool,
-    /// Delete the usage log.
-    #[arg(long)]
-    reset: bool,
 }
 
 #[tokio::main]
@@ -124,7 +102,6 @@ async fn main() {
         Some(Command::Status) => cmd_status(),
         Some(Command::Keys { action }) => cmd_keys(action),
         Some(Command::Stats(args)) => cmd_stats(args),
-        Some(Command::Config { action }) => cmd_config(action),
         Some(Command::Serve(args)) => cmd_serve(args).await,
         Some(Command::Guide) => {
             print!("{AI_GUIDE}");
@@ -259,11 +236,7 @@ fn cmd_keys(action: Option<KeyAction>) -> Result<(), String> {
             let key = keys::create(name.as_deref().unwrap_or(""))?;
             println!("Created key \"{}\" ({})\n", key.name, key.id);
             println!("  {}\n", key.secret);
-            println!(
-                "Stored in {} - print it again with `auth2api keys show {}`.",
-                keys::keys_path()?.display(),
-                key.id
-            );
+            println!("`auth2api keys` prints it again.");
             if had_none {
                 // Going from zero keys to one flips the server from open to
                 // authenticated, which will break any client already pointed
@@ -274,62 +247,9 @@ fn cmd_keys(action: Option<KeyAction>) -> Result<(), String> {
                 );
             }
         }
-        KeyAction::Show { id } => {
-            let store = keys::load()?;
-            let key = store
-                .keys
-                .iter()
-                .find(|k| k.id == id)
-                .ok_or_else(|| format!("no key with id {id}"))?;
-            println!("{}", key.secret);
-        }
-        KeyAction::Rename { id, name } => {
-            let key = keys::rename(&id, &name)?;
-            println!("Renamed {} to \"{}\".", key.id, key.name);
-        }
-        KeyAction::Revoke { id } => {
-            let key = keys::revoke(&id)?;
-            println!(
-                "Revoked \"{}\" ({}). It stops working immediately; its usage history stays.",
-                key.name, key.id
-            );
-        }
         KeyAction::Delete { id } => {
             keys::delete(&id)?;
-            println!("Deleted {id}. Its past usage now shows as an unknown key.");
-        }
-    }
-    Ok(())
-}
-
-fn cmd_config(action: Option<ConfigAction>) -> Result<(), String> {
-    match action.unwrap_or(ConfigAction::Show) {
-        ConfigAction::Path => println!("{}", config::config_path()?.display()),
-        ConfigAction::Show => println!(
-            "{}",
-            toml::to_string_pretty(&config::load()?).map_err(|e| e.to_string())?
-        ),
-        ConfigAction::Init => {
-            let path = config::config_path()?;
-            if path.exists() {
-                return Err(format!(
-                    "{} already exists - edit it directly, or delete it first",
-                    path.display()
-                ));
-            }
-            let path = config::save(&config::load()?)?;
-            println!("Wrote {}", path.display());
-            println!(
-                "\nTo get an equivalent-cost column in `auth2api stats`, add the list prices \
-                 you want to compare against (USD per 1M tokens):\n\n\
-                 \x20 [pricing.\"{}\"]\n\
-                 \x20 input = 0.0\n\
-                 \x20 cached_input = 0.0\n\
-                 \x20 output = 0.0\n\n\
-                 A ChatGPT subscription bills a flat monthly fee, so these only ever produce \
-                 a comparison - not money this server can observe being spent.",
-                config::DEFAULT_MODEL
-            );
+            println!("Deleted {id}. It no longer works.");
         }
     }
     Ok(())
@@ -351,7 +271,7 @@ async fn cmd_serve(args: ServeArgs) -> Result<(), String> {
     if open_to_all {
         println!("  OPENAI_API_KEY=anything        (no key required on this machine)");
     } else {
-        println!("  OPENAI_API_KEY=sk-a2a-...      (`auth2api keys list` / `keys show <id>`)");
+        println!("  OPENAI_API_KEY=sk-a2a-...      (`auth2api keys` prints yours)");
     }
     println!("  model: {model}");
     println!("\nTry it:\n");
@@ -372,15 +292,6 @@ async fn cmd_serve(args: ServeArgs) -> Result<(), String> {
 }
 
 fn cmd_stats(args: StatsArgs) -> Result<(), String> {
-    if args.reset {
-        if stats::reset()? {
-            println!("Usage log deleted.");
-        } else {
-            println!("No usage log to delete.");
-        }
-        return Ok(());
-    }
-
     let config = config::load()?;
     let report = stats::report(&stats::read_all()?, &config.pricing, args.hours);
 

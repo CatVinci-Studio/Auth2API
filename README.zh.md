@@ -83,7 +83,7 @@ export OPENAI_API_KEY=anything
 auth2api --port 9000     # 换端口
 auth2api keys new zed    # 要求 API key（共享到局域网时必须）
 auth2api stats           # 查看 token 用量
-auth2api serve           # 只启动服务，绝不打开浏览器（服务器用）
+auth2api status          # 当前登录的账号和文件位置
 ```
 
 ## 让 AI 来用

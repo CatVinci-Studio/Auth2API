@@ -88,7 +88,7 @@ That is all most people need. The rest is optional:
 auth2api --port 9000     # another port
 auth2api keys new zed    # require an API key (needed to share on a LAN)
 auth2api stats           # tokens used
-auth2api serve           # serve without ever opening a browser (servers)
+auth2api status          # who is signed in, where the files live
 ```
 
 ## Using it from an AI agent
