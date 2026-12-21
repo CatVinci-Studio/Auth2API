@@ -29,7 +29,9 @@ session as an OpenAI-compatible API on `127.0.0.1`. Anything that speaks the
 OpenAI protocol — an editor plugin, an SDK, a script — points at it and works,
 while the tokens come out of your subscription instead of an API-key bill.
 
-It ships as one CLI binary with an embedded local browser control panel, with no Tauri or system WebView dependency.
+It is one terminal binary: no window and no control panel. A condensed
+reference written for AI agents is in [llms.txt](../llms.txt); `auth2api guide`
+prints the same text.
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -93,28 +95,34 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## Quick start
 
-Run the binary to open `http://127.0.0.1:8790`. Sign-in, API start/stop, keys,
-settings, and usage are all available in the browser:
-
 ```bash
 auth2api
-auth2api web --no-open  # print the panel URL without opening a browser
 ```
 
-The headless commands remain available for scripts and servers:
-
-```bash
-auth2api login
-auth2api keys new zed
-auth2api serve
-```
+The first run opens your browser to sign in with ChatGPT, then the API runs at
+`http://127.0.0.1:8787/v1` until Ctrl-C. Later runs skip the sign-in.
+`--port`, `--host`, `--proxy` and `--model` can follow it directly.
 
 Point anything OpenAI-compatible at it:
 
 ```bash
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
-export OPENAI_API_KEY=sk-a2a-...
+export OPENAI_API_KEY=anything   # not checked until you create a key
 ```
+
+The other commands:
+
+```bash
+auth2api serve      # serve only, never opens a browser; warns if not signed in
+auth2api login      # sign in only
+auth2api logout     # delete the stored credential
+auth2api status     # who is signed in, where the files live
+auth2api guide      # print the reference written for AI agents
+```
+
+The sign-in redirect is fixed at `localhost:1455`. To sign in on a remote
+machine, forward that port first (`ssh -L 1455:localhost:1455 host`) and open
+the URL the terminal prints in your local browser.
 
 ## Endpoints
 
@@ -251,8 +259,8 @@ crates/auth2api-core/     login, HTTP surface, translation, accounting
   src/translate.rs        Chat Completions <-> Responses
   src/keys.rs             local API keys
   src/stats.rs            the usage log and its reports
-crates/auth2api-cli/      the `auth2api` binary and loopback control server
-web/                      HTML/CSS/JS embedded into the binary
+crates/auth2api-cli/      the `auth2api` binary: argument parsing and output only
+llms.txt                  the guide for AI agents, embedded for `auth2api guide`
 ```
 
 ## Security notes
@@ -266,8 +274,6 @@ web/                      HTML/CSS/JS embedded into the binary
   for it.
 - Key comparison is length-then-constant-time, so a prefix of a real key
   cannot be found by timing.
-- The browser panel binds only to loopback and validates both `Host` and a
-  random per-process control token; it is never exposed on the LAN.
 
 ## Tests
 

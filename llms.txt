@@ -1,0 +1,161 @@
+# Auth2API
+
+> One terminal command that signs in to a ChatGPT account and serves it as an
+> OpenAI-compatible API on http://127.0.0.1:8787/v1. Requests spend the
+> ChatGPT subscription, not an API-key balance. This file is the reference for
+> AI agents: read it before configuring a client against Auth2API or changing
+> this repository. `auth2api guide` prints this same text.
+
+## Start it
+
+```bash
+auth2api          # first run opens the browser to sign in, then serves
+```
+
+That is the whole setup. It stays in the foreground and prints the base URL;
+Ctrl-C stops it. Later runs skip the sign-in (the token refreshes itself).
+
+The sign-in needs a human in a browser once: you, the agent, cannot complete
+it. If `GET /health` returns `"signed_in": false`, ask the user to run
+`auth2api` (or `auth2api login`) themselves. The OAuth redirect is fixed at
+`localhost:1455`, so on a remote machine forward that port first
+(`ssh -L 1455:localhost:1455 host`).
+
+## Call it
+
+```bash
+export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
+export OPENAI_API_KEY=anything     # ignored until a key is created, see Keys
+```
+
+```bash
+curl http://127.0.0.1:8787/v1/chat/completions \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"gpt-5.6-luna","messages":[{"role":"user","content":"hi"}]}'
+```
+
+```python
+from openai import OpenAI
+client = OpenAI(base_url="http://127.0.0.1:8787/v1", api_key="anything")
+r = client.chat.completions.create(
+    model="gpt-5.6-luna",
+    messages=[{"role": "user", "content": "hi"}],
+)
+print(r.choices[0].message.content)
+```
+
+## Endpoints
+
+| Route | Notes |
+|---|---|
+| `POST /v1/chat/completions` | Streaming and non-streaming, tool calling, image input (`image_url` parts). |
+| `POST /v1/responses` | OpenAI Responses API, passed through almost as written. |
+| `GET /v1/models`, `GET /v1/models/{id}` | Only the models this login can serve. |
+| `GET /v1/usage?hours=N` | Auth2API's own token accounting (not an OpenAI route). |
+| `GET /health` | `{status, signed_in, account_id, plan, models, default_model}`. No key needed. |
+
+Nothing else exists: no embeddings, images, audio, files, batch, fine-tuning
+or legacy `/v1/completions`.
+
+## Behaviour that differs from api.openai.com
+
+- Models: `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` (default). Any other
+  model name is NOT an error: it is silently served by the default model.
+  Trust `GET /v1/models`, not this list - it is editable in `config.toml`.
+- `temperature`, `top_p` and the other sampling parameters are accepted and
+  dropped. Do not rely on them.
+- `reasoning_effort` and `max_tokens` / `max_completion_tokens` are forwarded.
+  Reasoning text comes back as `message.reasoning_content` (and as
+  `delta.reasoning_content` when streaming).
+- With no system message, "You are a helpful assistant." is sent as the
+  instructions (`default_instructions` in `config.toml`).
+- Streaming usage arrives only when `stream_options.include_usage` is true.
+- Requests carrying an `Origin` header get 403. A web page cannot call this
+  server from the browser; call it from a backend or a script instead.
+- Errors use OpenAI's envelope: `{"error":{"message","type","param","code"}}`.
+  401 = missing or wrong key, or no usable ChatGPT login (the message says
+  which); 502 `upstream_error` = ChatGPT refused the request or was unreachable.
+- Rate limits are those of the user's ChatGPT plan, and are shared with their
+  own ChatGPT and Codex use. Do not fan out heavy parallel load.
+
+## Keys (optional)
+
+With no keys, any process on this machine may call the server and
+`OPENAI_API_KEY` can be any string. Creating the first key makes a key
+mandatory for every caller from then on.
+
+```bash
+auth2api keys new <name>     # prints sk-a2a-...
+auth2api keys list           # ids, names, usage per key
+auth2api keys show <id>      # print a secret again
+auth2api keys revoke <id>    # stop it working, keep its history
+auth2api keys delete <id>
+```
+
+Send a key as `Authorization: Bearer sk-a2a-...` or `x-api-key: sk-a2a-...`.
+Do not create a key unless the user asks: it breaks clients already running
+without one.
+
+## Every command
+
+```
+auth2api [--port N] [--host H] [--proxy URL] [--model M]   sign in if needed, then serve
+auth2api serve [same flags]    serve only; never opens a browser (servers, scripts)
+auth2api login | logout | status
+auth2api keys [list|new|show|rename|revoke|delete]
+auth2api stats [--hours N] [--json] [--reset]
+auth2api config [show|path|init]
+auth2api guide                 print this file
+```
+
+- `--host 0.0.0.0` exposes it to the network and is refused unless a key exists.
+- `--proxy` takes `http://`, `https://` or `socks5://`, for reaching OpenAI.
+- `auth2api status` shows whether a login exists and where the files are.
+
+## Files
+
+`~/.config/auth2api/` (Windows: `%APPDATA%\auth2api`), or `$AUTH2API_HOME`:
+
+- `auth.json` - the ChatGPT credential. Secret. Never print, copy or commit it.
+- `keys.json` - local API keys. Secret.
+- `config.toml` - optional: `host`, `port`, `proxy`, `default_model`, `models`,
+  `model_aliases` (e.g. `"gpt-4o" = "gpt-5.6-terra"`), `default_instructions`,
+  `pricing`. Read at startup; restart to apply.
+- `usage.jsonl` - one line per request; holds key ids and names, no secrets.
+
+## Troubleshooting
+
+- Connection refused: the server is not running. Start `auth2api`.
+- 401 about an API key: keys exist; send one, or ask the user for it.
+- 401 mentioning "not signed in" or a failed token refresh: the user must run
+  `auth2api login`.
+- `cannot listen on 127.0.0.1:1455` during sign-in: another Codex-style client
+  holds the callback port; stop it and retry.
+- `cannot bind 127.0.0.1:8787`: already running, or pass `--port`.
+- A model answers but is not the one requested: see the fallback rule above.
+
+## Caveat to pass on to the user
+
+This is unofficial. It reuses the Codex CLI's public OAuth client, and OpenAI
+can change or block that without notice. Whether it fits the terms of the
+user's plan is their call, not something to assume.
+
+## Working on this repository
+
+Rust workspace; `cargo build`, `cargo test --workspace`.
+
+```
+crates/auth2api-core/     all behaviour
+  src/auth/               PKCE OAuth, credential file, token refresh
+  src/upstream/           ChatGPT backend client and its SSE stream
+  src/api/                the /v1 routes
+  src/translate.rs        Chat Completions <-> Responses
+  src/keys.rs             local API keys
+  src/stats.rs            usage log and reports
+crates/auth2api-cli/      the `auth2api` binary: argument parsing and output only
+llms.txt                  this file; embedded into the binary for `auth2api guide`
+```
+
+The upstream call cannot be tested without a real login, so the suite stops at
+the router. After changing `upstream/` or `translate.rs`, check a streaming, a
+non-streaming and a tool-calling request by hand against a live account.

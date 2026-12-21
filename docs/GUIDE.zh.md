@@ -28,7 +28,8 @@ Auth2API 通过浏览器登录你的 ChatGPT 账号，然后把这个会话在 `
 OpenAI 兼容的 API。任何说 OpenAI 协议的东西——编辑器插件、SDK、脚本——指过来就能用，
 而 token 从订阅里出，不产生 API key 账单。
 
-软件以一个 CLI 二进制发布，里面直接嵌入了本地网页控制台，不依赖 Tauri 或系统 WebView。
+软件就是一个终端程序：没有窗口，也没有控制台页面。给 AI 读的精简说明见
+[llms.txt](../llms.txt)（`auth2api guide` 会打印同一份内容）。
 
 ```
 ┌──────────────┐   PKCE OAuth    ┌──────────────┐
@@ -88,28 +89,33 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## 快速开始
 
-直接运行即可打开 `http://127.0.0.1:8790`。登录、启停 API、管理 Key、修改设置和查看用量都
-在网页中完成：
-
 ```bash
 auth2api
-auth2api web --no-open  # 无图形环境下只打印控制台地址
 ```
 
-需要写进脚本时，原有无头命令仍然可用：
-
-```bash
-auth2api login
-auth2api keys new zed
-auth2api serve
-```
+第一次运行会打开浏览器登录 ChatGPT，随后 API 在 `http://127.0.0.1:8787/v1` 上运行，直到
+按下 Ctrl-C。之后再运行会跳过登录。`--port`、`--host`、`--proxy`、`--model` 可以直接跟在
+后面。
 
 然后把任何 OpenAI 兼容的客户端指过来：
 
 ```bash
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
-export OPENAI_API_KEY=sk-a2a-...
+export OPENAI_API_KEY=anything   # 创建 key 之前这个值不会被检查
 ```
+
+其余命令：
+
+```bash
+auth2api serve      # 只启动服务，绝不打开浏览器；未登录时仅警告（服务器、脚本用）
+auth2api login      # 只登录
+auth2api logout     # 删除已保存的凭证
+auth2api status     # 当前登录的账号和各文件的位置
+auth2api guide      # 打印给 AI 读的说明
+```
+
+登录回调地址固定为 `localhost:1455`。在远程机器上登录时，先转发这个端口
+（`ssh -L 1455:localhost:1455 host`），再在本机浏览器里打开终端打印出的地址。
 
 ## 接口
 
@@ -229,8 +235,8 @@ crates/auth2api-core/     登录、HTTP 接口、格式翻译、用量统计
   src/translate.rs        Chat Completions <-> Responses
   src/keys.rs             本地 API key
   src/stats.rs            用量日志与报表
-crates/auth2api-cli/      auth2api 二进制和本地控制服务
-web/                      嵌入二进制的 HTML/CSS/JS 控制台
+crates/auth2api-cli/      auth2api 二进制：只负责解析参数和输出
+llms.txt                  给 AI 读的说明，编译进二进制供 `auth2api guide` 使用
 ```
 
 ## 安全说明
@@ -241,7 +247,6 @@ web/                      嵌入二进制的 HTML/CSS/JS 控制台
 - 没有 key 时绑定非 loopback 地址是直接拒绝而非警告：这个进程花的是你的订阅额度，那种
   状态下它就是一个开放中继。
 - key 比对先比长度再做常数时间比较，因此无法通过计时试出真实 key 的前缀。
-- 网页控制台只监听 loopback，并校验 `Host` 和每次启动随机生成的控制 Token；它不会暴露到局域网。
 
 ## 测试
 

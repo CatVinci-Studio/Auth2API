@@ -1,9 +1,9 @@
-//! The headless Auth2API shell: log in, run the server, manage keys, read the
-//! numbers. Everything here is presentation - the behaviour lives in
-//! `auth2api-core`; this crate only parses commands and renders output.
+//! The Auth2API terminal shell. Run with no command it signs in (once) and
+//! serves the API; the subcommands manage keys and read the numbers.
+//! Everything here is presentation - the behaviour lives in `auth2api-core`;
+//! this crate only parses commands and renders output.
 
 mod render;
-mod web;
 
 use auth2api_core::{auth, config, keys, stats, Config};
 use clap::{Parser, Subcommand};
@@ -14,9 +14,13 @@ use clap::{Parser, Subcommand};
     version,
     about = "Sign in with a ChatGPT account and serve it as a local OpenAI-compatible API"
 )]
+#[command(args_conflicts_with_subcommands = true)]
 struct Cli {
     #[command(subcommand)]
     command: Option<Command>,
+    /// With no command: sign in if needed, then run the API server.
+    #[command(flatten)]
+    serve: ServeArgs,
 }
 
 #[derive(Subcommand)]
@@ -27,10 +31,10 @@ enum Command {
     Logout,
     /// Show who is signed in and where the files live.
     Status,
-    /// Open the browser control panel (the default when no command is given).
-    Web(WebArgs),
-    /// Run only the local API server, without the browser control panel.
+    /// Run the API server only; never opens a browser to sign in.
     Serve(ServeArgs),
+    /// Print the guide written for AI agents (endpoints, limits, setup).
+    Guide,
     /// Create and manage the API keys clients use to reach this server.
     Keys {
         #[command(subcommand)]
@@ -74,21 +78,12 @@ enum ConfigAction {
     Show,
 }
 
-#[derive(clap::Args)]
-struct WebArgs {
-    /// Loopback port for the browser control panel.
-    #[arg(long, default_value_t = 8790)]
-    port: u16,
-    /// Print the control-panel URL without opening a browser.
-    #[arg(long)]
-    no_open: bool,
-}
-
 #[derive(clap::Args, Default)]
 struct ServeArgs {
     /// Address to bind. Anything other than loopback also requires an API key.
     #[arg(long)]
     host: Option<String>,
+    /// Port to listen on (default 8787).
     #[arg(long)]
     port: Option<u16>,
     /// Upstream proxy URL (http://, https://, socks5://).
@@ -130,9 +125,12 @@ async fn main() {
         Some(Command::Keys { action }) => cmd_keys(action),
         Some(Command::Stats(args)) => cmd_stats(args),
         Some(Command::Config { action }) => cmd_config(action),
-        Some(Command::Web(args)) => web::run(args.port, args.no_open).await,
         Some(Command::Serve(args)) => cmd_serve(args).await,
-        None => web::run(8790, false).await,
+        Some(Command::Guide) => {
+            print!("{AI_GUIDE}");
+            Ok(())
+        }
+        None => cmd_start(cli.serve).await,
     };
 
     if let Err(message) = result {
@@ -157,7 +155,11 @@ fn apply_overrides(mut config: Config, args: &ServeArgs) -> Config {
     config
 }
 
-async fn cmd_login() -> Result<(), String> {
+/// The guide for AI agents, embedded so `auth2api guide` works offline and
+/// always matches the binary that printed it.
+const AI_GUIDE: &str = include_str!("../../../llms.txt");
+
+async fn login_and_report() -> Result<(), String> {
     let cred = auth::login().await?;
     println!("\nSigned in.");
     if let Some(email) = &cred.email {
@@ -168,8 +170,27 @@ async fn cmd_login() -> Result<(), String> {
         println!("  plan    : {plan}");
     }
     println!("  stored  : {}", auth::auth_path()?.display());
-    println!("\nRun `auth2api serve` to start the local API.");
     Ok(())
+}
+
+async fn cmd_login() -> Result<(), String> {
+    login_and_report().await?;
+    println!("\nRun `auth2api` to start the local API.");
+    Ok(())
+}
+
+/// The whole product in one command: sign in if there is no credential yet,
+/// then serve.
+async fn cmd_start(args: ServeArgs) -> Result<(), String> {
+    if auth::load()?.is_none() {
+        // The proxy has to be in place before the token exchange, not just
+        // before serving - a user who needs one needs it for the login too.
+        let config = apply_overrides(config::load()?, &args);
+        auth2api_core::upstream::http::set_proxy(Some(config.proxy))?;
+        login_and_report().await?;
+        println!();
+    }
+    cmd_serve(args).await
 }
 
 fn cmd_logout() -> Result<(), String> {
@@ -321,17 +342,28 @@ async fn cmd_serve(args: ServeArgs) -> Result<(), String> {
         eprintln!("warning: not signed in - requests will fail until you run `auth2api login`.\n");
     }
     let open_to_all = !keys::has_any_active(&config)?;
+    let model = config.default_model.clone();
 
     let server = auth2api_core::serve(config).await?;
-    println!("Auth2API API: http://{}/v1", server.addr);
+    let base = format!("http://{}/v1", server.addr);
+    println!("Auth2API is running. Point any OpenAI-compatible client at it:\n");
+    println!("  OPENAI_BASE_URL={base}");
+    if open_to_all {
+        println!("  OPENAI_API_KEY=anything        (no key required on this machine)");
+    } else {
+        println!("  OPENAI_API_KEY=sk-a2a-...      (`auth2api keys list` / `keys show <id>`)");
+    }
+    println!("  model: {model}");
+    println!("\nTry it:\n");
+    println!("  curl {base}/chat/completions \\");
+    if !open_to_all {
+        println!("    -H 'Authorization: Bearer sk-a2a-...' \\");
+    }
+    println!("    -H 'Content-Type: application/json' \\");
     println!(
-        "Authentication: {}",
-        if open_to_all {
-            "none"
-        } else {
-            "API key required"
-        }
+        "    -d '{{\"model\":\"{model}\",\"messages\":[{{\"role\":\"user\",\"content\":\"hi\"}}]}}'"
     );
+    println!("\nCtrl-C to stop. `auth2api guide` prints the full reference for AI agents.");
 
     let _ = tokio::signal::ctrl_c().await;
     println!("\nShutting down.");

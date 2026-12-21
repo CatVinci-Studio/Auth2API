@@ -5,14 +5,15 @@
 <h1 align="center">Auth2API</h1>
 
 <p align="center">
-  <strong>A CLI with a local browser control panel that turns ChatGPT into an OpenAI-compatible API.</strong><br>
-  Sign in with your account, get <code>http://127.0.0.1:8787/v1</code>. Tokens come out of the
+  <strong>One command that turns a ChatGPT login into an OpenAI-compatible API.</strong><br>
+  Run <code>auth2api</code>, sign in, get <code>http://127.0.0.1:8787/v1</code>. Tokens come out of the
   subscription, not an API-key bill.
 </p>
 
 <p align="center">
   <a href="https://github.com/CatVinci-Studio/Auth2API/releases/latest"><strong>Download</strong></a> ·
   <a href="./docs/GUIDE.md">Docs</a> ·
+  <a href="./llms.txt">For AI agents</a> ·
   <a href="./README.zh.md">中文</a>
 </p>
 
@@ -24,7 +25,7 @@
 
 ---
 
-Auth2API is one CLI binary with an embedded local control panel. It also runs headlessly on servers and in scripts.
+Auth2API is one terminal binary. No window, no control panel, nothing to configure.
 
 ## Install
 
@@ -68,28 +69,35 @@ cargo install --git https://github.com/CatVinci-Studio/Auth2API auth2api-cli
 
 ## Use
 
-Run it with no arguments to open the local control panel. Sign-in, server
-controls, API keys, settings, and usage all live in the browser:
-
 ```bash
-auth2api                 # http://127.0.0.1:8790
-auth2api web --no-open   # print the URL without opening a browser
+auth2api
 ```
 
-The headless commands remain available for servers and scripts:
-
-```bash
-auth2api login
-auth2api keys new zed
-auth2api serve           # http://127.0.0.1:8787/v1
-```
-
-Then point anything OpenAI-compatible at it:
+The first run opens your browser to sign in with ChatGPT; after that the API
+is up at `http://127.0.0.1:8787/v1` until you press Ctrl-C. Later runs skip
+the sign-in. Point anything OpenAI-compatible at it:
 
 ```bash
 export OPENAI_BASE_URL=http://127.0.0.1:8787/v1
-export OPENAI_API_KEY=sk-a2a-...
+export OPENAI_API_KEY=anything
 ```
+
+That is all most people need. The rest is optional:
+
+```bash
+auth2api --port 9000     # another port
+auth2api keys new zed    # require an API key (needed to share on a LAN)
+auth2api stats           # tokens used
+auth2api serve           # serve without ever opening a browser (servers)
+```
+
+## Using it from an AI agent
+
+[`llms.txt`](./llms.txt) is the whole reference written for an AI to read:
+endpoints, how it differs from the real OpenAI API, and troubleshooting.
+`auth2api guide` prints it, so you can tell your agent:
+
+> Run `auth2api guide`, then use that local API for this task.
 
 ## License
 
