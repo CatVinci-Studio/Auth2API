@@ -41,9 +41,6 @@ brew tap CatVinci-Studio/tap
 brew install auth2api
 ```
 
-> Homebrew Formula 会在首个 CLI Release 发布后加入
-> [CatVinci-Studio/homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)。
-
 ### GitHub Releases
 
 从 [Releases](https://github.com/CatVinci-Studio/Auth2API/releases/latest) 下载对应压缩包：

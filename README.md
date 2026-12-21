@@ -42,10 +42,6 @@ brew tap CatVinci-Studio/tap
 brew install auth2api
 ```
 
-> The formula will be added to
-> [CatVinci-Studio/homebrew-tap](https://github.com/CatVinci-Studio/homebrew-tap)
-> after the first CLI-only release is published.
-
 ### GitHub Releases
 
 Download the archive for your platform from
