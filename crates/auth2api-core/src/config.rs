@@ -16,7 +16,19 @@ use std::path::PathBuf;
 /// This lives in the config file rather than as a hard-coded constant because
 /// OpenAI renames these without warning, and a user hitting a rename should be
 /// able to fix it by editing a line instead of waiting for a release.
-pub const DEFAULT_MODELS: &[&str] = &["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"];
+pub const DEFAULT_MODELS: &[&str] = &[
+    "gpt-6.3-astra",
+    "gpt-6.2-astra",
+    "gpt-6.2-sol",
+    "gpt-6.1-terra",
+    "gpt-6.1-sol",
+    "gpt-6-astra",
+    "gpt-6-sol",
+    "gpt-6-luna",
+    "gpt-5.6-sol",
+    "gpt-5.6-terra",
+    "gpt-5.6-luna",
+];
 pub const DEFAULT_MODEL: &str = "gpt-5.6-luna";
 
 fn default_host() -> String {

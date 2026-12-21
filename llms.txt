@@ -49,7 +49,7 @@ print(r.choices[0].message.content)
 | Route | Notes |
 |---|---|
 | `POST /v1/chat/completions` | Streaming and non-streaming, tool calling, image input (`image_url` parts). |
-| `POST /v1/responses` | OpenAI Responses API, passed through almost as written. |
+| `POST /v1/responses` | OpenAI Responses API, passed through almost as written (string `input` is fine; `store` is forced false). |
 | `GET /v1/models`, `GET /v1/models/{id}` | Only the models this login can serve. |
 | `GET /v1/usage?hours=N` | Auth2API's own token accounting (not an OpenAI route). |
 | `GET /health` | `{status, signed_in, account_id, plan, models, default_model}`. No key needed. |
@@ -59,7 +59,9 @@ or legacy `/v1/completions`.
 
 ## Behaviour that differs from api.openai.com
 
-- Models: `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` (default). Any other
+- Models: `gpt-6.3-astra`, `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6.1-terra`,
+  `gpt-6.1-sol`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`,
+  `gpt-5.6-terra`, `gpt-5.6-luna` (default). Any other
   model name is NOT an error: it is silently served by the default model.
   Trust `GET /v1/models`, not this list - it is editable in `config.toml`.
 - `temperature`, `top_p` and the other sampling parameters are accepted and

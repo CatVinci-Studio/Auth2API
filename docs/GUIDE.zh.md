@@ -121,7 +121,7 @@ auth2api guide      # 打印给 AI 读的说明
 | | |
 |---|---|
 | `POST /v1/chat/completions` | 与 Responses API 双向翻译。流式、工具调用、图片都支持。 |
-| `POST /v1/responses` | 基本原样透传，给原生 Responses 客户端用。 |
+| `POST /v1/responses` | 基本原样透传，给原生 Responses 客户端用。字符串 `input` 会包成一条消息，`store` 强制为 false，缺少 `instructions` 时补默认值，`temperature`/`top_p` 被去掉——否则后端会拒绝。 |
 | `GET /v1/models` | 这个登录实际能用的模型。 |
 | `GET /v1/usage?hours=N` | Auth2API 自己的用量统计（不是 OpenAI 的路由）。 |
 | `GET /health` | 登录状态和服务状态。 |
@@ -188,7 +188,7 @@ ChatGPT 后端只接受一个很短的模型名单。默认名单放在 `config.
 
 ```toml
 default_model = "gpt-5.6-luna"
-models = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
+models = ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
 
 # 让写死了别的模型名的客户端也能连上。
 [model_aliases]

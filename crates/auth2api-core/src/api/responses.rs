@@ -42,6 +42,7 @@ pub async fn create(
         .config
         .resolve_model(request.get("model").and_then(Value::as_str));
     request["model"] = json!(model);
+    fit_backend(&mut request, &state.config.default_instructions);
 
     let recorder = Recorder::new("/v1/responses", model.clone(), client_wants_stream, caller);
 
@@ -61,6 +62,33 @@ pub async fn create(
         Ok(passthrough_stream(upstream, recorder))
     } else {
         aggregate(upstream, model, recorder).await
+    }
+}
+
+/// Bends a valid public-API request into what the ChatGPT backend accepts.
+/// Each rule answers a 400 seen from it: `input` as a bare string ("Input
+/// must be a list"), `store` absent or true ("Store must be set to false"),
+/// no `instructions`, and sampling knobs it refuses for these models.
+fn fit_backend(request: &mut Value, default_instructions: &str) {
+    request["store"] = json!(false);
+    let has_instructions = request
+        .get("instructions")
+        .and_then(Value::as_str)
+        .is_some_and(|s| !s.trim().is_empty());
+    if !has_instructions {
+        request["instructions"] = json!(default_instructions);
+    }
+    if let Some(object) = request.as_object_mut() {
+        for knob in ["temperature", "top_p"] {
+            object.remove(knob);
+        }
+    }
+    if let Some(text) = request.get("input").and_then(Value::as_str) {
+        request["input"] = json!([{
+            "type": "message",
+            "role": "user",
+            "content": [{"type": "input_text", "text": text}],
+        }]);
     }
 }
 
@@ -152,4 +180,29 @@ async fn aggregate(
         },
     }))
     .into_response())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_string_input_becomes_one_user_message() {
+        let mut request = json!({"input": "hi", "store": true, "temperature": 0.2});
+        fit_backend(&mut request, "be brief");
+        assert_eq!(request["store"], false);
+        assert_eq!(request["instructions"], "be brief");
+        assert!(request.get("temperature").is_none());
+        assert_eq!(request["input"][0]["role"], "user");
+        assert_eq!(request["input"][0]["content"][0]["text"], "hi");
+    }
+
+    #[test]
+    fn a_list_input_is_left_alone() {
+        let original = json!([{"role": "user", "content": "hi"}]);
+        let mut request = json!({"input": original.clone(), "instructions": "mine"});
+        fit_backend(&mut request, "default");
+        assert_eq!(request["input"], original);
+        assert_eq!(request["instructions"], "mine");
+    }
 }

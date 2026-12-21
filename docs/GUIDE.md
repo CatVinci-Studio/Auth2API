@@ -128,7 +128,7 @@ the URL the terminal prints in your local browser.
 | | |
 |---|---|
 | `POST /v1/chat/completions` | Translated to/from the Responses API. Streaming, tool calling, and images all supported. |
-| `POST /v1/responses` | Passed through essentially as written, for native Responses clients. |
+| `POST /v1/responses` | Passed through almost as written, for native Responses clients. A string `input` is wrapped as a message, `store` is forced false, missing `instructions` get the default, and `temperature`/`top_p` are dropped, because the backend rejects each otherwise. |
 | `GET /v1/models` | The models this login can actually serve. |
 | `GET /v1/usage?hours=N` | Auth2API's own accounting (not an OpenAI route). |
 | `GET /health` | Login and server state. |
@@ -209,7 +209,7 @@ one-line fix instead of a release:
 
 ```toml
 default_model = "gpt-5.6-luna"
-models = ["gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
+models = ["gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-terra", "gpt-6.1-sol", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna"]
 
 # Reach the server from a client with another model hard-coded into it.
 [model_aliases]
